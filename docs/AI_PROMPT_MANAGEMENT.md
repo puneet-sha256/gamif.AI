@@ -37,30 +37,32 @@ Markdown files containing system prompts for different use cases:
 
 #### 2. AI Configuration (`src/server/config/aiConfigs.ts`)
 
-Maps use cases to models and prompts:
+Maps use cases to deployments and prompts. Deployments are named by role, so the model behind a role can be swapped in Azure without code changes:
 
 ```typescript
-export const AIPromptType = {
-  TASK_GENERATION: 'task-generation',
-  ACTIVITY_ANALYSIS: 'activity-analysis',
-} as const;
+export const AI_DEPLOYMENTS = {
+  brain: { deployment: 'gamif-brain', apiVersion: '2025-04-01-preview', modelName: 'gpt-6-sol', reasoning: true },
+  fast: { deployment: 'gamif-fast', apiVersion: '2025-04-01-preview', modelName: 'gpt-6-luna', reasoning: true },
+};
 
 export const AI_CONFIGS = {
   [AIPromptType.TASK_GENERATION]: {
     promptFile: 'task-generation.prompt.md',
-    modelName: 'gpt-4o-mini',  // Model selection
-    temperature: 1,
-    maxTokens: 4096
+    model: AI_DEPLOYMENTS.fast,   // Role-based deployment
+    maxTokens: 4096,              // Visible output budget
+    reasoningEffort: 'low'        // Reasoning models only
   },
-  [AIPromptType.ACTIVITY_ANALYSIS]: {
-    promptFile: 'activity-analysis.prompt.md',
-    modelName: 'gpt-4o-mini',
-    temperature: 0.7,
+  [AIPromptType.ACTIVITY_EXTRACTION]: {
+    promptFile: 'activity-extraction.prompt.md',
+    model: AI_DEPLOYMENTS.brain,
     maxTokens: 2048,
-    responseFormat: 'json_object'  // Structured JSON output
+    reasoningEffort: 'low',
+    responseFormat: 'json'        // Structured JSON output
   },
 };
 ```
+
+Reasoning models (GPT-5 and later) reject `max_tokens` and non-default `temperature`. For them the service sends `max_completion_tokens` (the visible budget plus headroom for hidden reasoning tokens) and `reasoning_effort`, and ignores `temperature`.
 
 **To add a new use case:** Add an entry to `AIPromptType` and `AI_CONFIGS`.
 
@@ -102,8 +104,7 @@ const customResult = await azureAIService.generateCompletion(
   AIPromptType.TASK_GENERATION,
   `User Goals: ${goals.longTermGoals}`,
   {
-    temperature: 0.7,  // Override default
-    maxTokens: 2048    // Override default
+    maxTokens: 2048    // Override default (temperature is ignored by reasoning models)
   }
 );
 ```
@@ -133,9 +134,9 @@ export const AI_CONFIGS = {
   [AIPromptType.TASK_GENERATION]: { /*...*/  },
   [AIPromptType.GOAL_SUGGESTIONS]: {  // ADD THIS
     promptFile: 'goal-suggestions.prompt.md',
-    modelName: 'gpt-4o',  // Use more powerful model
-    temperature: 0.7,
-    maxTokens: 2048
+    model: AI_DEPLOYMENTS.brain,  // Judgment-heavy work
+    maxTokens: 2048,
+    reasoningEffort: 'medium'
   },
 };
 ```
@@ -151,8 +152,9 @@ const suggestions = await azureAIService.generateCompletion(
 
 ## Model Selection Strategy
 
-- **gpt-4o-mini** - Fast, cheap, good for structured outputs (task generation)
-- **gpt-4o** - Better reasoning, creative tasks (goal suggestions, insights)
+- **`brain` (`gamif-brain`, gpt-6-sol)** - Judgment where reward accuracy depends on reasoning: activity extraction, calibration extraction, activity valuation
+- **`fast` (`gamif-fast`, gpt-6-luna)** - High-volume structured work: task generation, calibration questions
+- **`reasoningEffort`** - Use `low` for per-log calls (latency matters) and `medium` for one-off, high-stakes calls such as calibration extraction
 
 ## Benefits
 
