@@ -28,6 +28,7 @@ import { findSessionById, findUserById, updateSessionLastAccess, updateUser } fr
 import { createErrorResponse, createSuccessResponse, ErrorMessages } from '../utils/responseHelpers'
 import { parseCoachMessage, suggestGoals } from '../services/revampAI'
 import { logger } from '../../utils/logger'
+import { summarizeUnclaimed } from '../utils/unclaimedRewards'
 
 // ─── Validation helpers ────────────────────────────────────────────────────
 
@@ -128,27 +129,7 @@ function loadRevamp(user: User, today: string): RevampData {
   return revamp
 }
 
-function buildUnclaimed(activities: UnclaimedReward[], nowIso: string): UnclaimedRewards | null {
-  if (activities.length === 0) return null
-  const categoryBreakdown: Record<UnclaimedReward['category'], { xp: number; shards: number }> = {
-    Strength: { xp: 0, shards: 0 },
-    Intelligence: { xp: 0, shards: 0 },
-    Charisma: { xp: 0, shards: 0 },
-    Discipline: { xp: 0, shards: 0 },
-  }
-  for (const activity of activities) {
-    const bucket = categoryBreakdown[activity.category]
-    bucket.xp += activity.xpEarned
-    bucket.shards = E.round2(bucket.shards + activity.shardsEarned)
-  }
-  return {
-    activities,
-    totalXP: activities.reduce((sum, a) => sum + a.xpEarned, 0),
-    totalShards: E.round2(activities.reduce((sum, a) => sum + a.shardsEarned, 0)),
-    categoryBreakdown,
-    lastUpdated: nowIso,
-  }
-}
+const buildUnclaimed = summarizeUnclaimed
 
 function toCompletedTask(event: RevampEvent): CompletedTask {
   const reward: Partial<UnclaimedReward> = E.toUnclaimedReward(event)
