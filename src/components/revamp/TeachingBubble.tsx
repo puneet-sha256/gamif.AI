@@ -158,9 +158,9 @@ function TeachingBubble({ id, step, onNext, onSkip }: BubbleProps) {
     if (!target || !bubble) return
     const rect = target.getBoundingClientRect()
     const vw = window.innerWidth
-    // On mobile the tab bar is fixed to the bottom; keep bubbles above it
+    // On mobile the tab bar is fixed to the bottom; keep bubbles above it (unless pointing at a tab)
     const nav = document.querySelector('.dashboard-navigation')
-    const navTop = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : Infinity
+    const navTop = nav && !nav.contains(target) && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : Infinity
     const vh = navTop > window.innerHeight / 2 ? Math.min(window.innerHeight, navTop) : window.innerHeight
     const width = Math.min(BUBBLE_WIDTH, vw - MARGIN * 2)
     const height = bubble.offsetHeight
@@ -187,7 +187,7 @@ function TeachingBubble({ id, step, onNext, onSkip }: BubbleProps) {
 
   useLayoutEffect(() => {
     const target = findTarget(def.target)
-    if (target) {
+    if (target && !target.closest('.dashboard-navigation')) {
       const rect = target.getBoundingClientRect()
       if (rect.top < 80 || rect.bottom > window.innerHeight - 120) target.scrollIntoView({ block: 'center', behavior: 'smooth' })
     }

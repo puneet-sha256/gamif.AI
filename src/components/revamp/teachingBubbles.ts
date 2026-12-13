@@ -95,6 +95,16 @@ export const BUBBLES = {
     title: 'Start and end your day here',
     body: 'Turn on a **morning kickoff** and an **evening wrap-up** notification, so you plan the day and record everything before bed.',
   },
+  'tab-journey': {
+    target: at('tab-journey'),
+    title: 'Journey unlocked',
+    body: 'You reached **Level 5**. Journey shows your seasonal campaign, personal insights and achievement badges, all powered by the XP you claim.',
+  },
+  'tab-guild': {
+    target: at('tab-guild'),
+    title: 'Guild unlocked',
+    body: 'You reached **Level 10**. Find other players, send private follow requests and form parties. Followers see limited stats; your goals and activity stay private.',
+  },
 } satisfies Record<string, BubbleDef>
 
 export type BubbleId = keyof typeof BUBBLES

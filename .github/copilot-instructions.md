@@ -160,6 +160,11 @@ restart Vite.
   setup and on the dashboard (`src/client/revampFlag.ts`). Today replaces them.
   The `/api/ai/generate-tasks` route and prompt stay for the flag-off app; the
   `fast` deployment is still used for calibration questions.
+- **Level-gated tabs:** with the revamp on, the Journey tab appears at Level 5
+  and the Guild tab at Level 10 (`JOURNEY_LEVEL` / `GUILD_LEVEL` in
+  `Dashboard.tsx`). The tour skips locked tabs and names the levels, the mobile
+  tab bar sizes itself to the visible tabs (`nav-tabs--counted`), and a one-time
+  "unlocked" teaching bubble points at each tab when it appears.
 - **Scoring is fixed code** in `src/shared/revamp/engine.ts`, shared by the
   API (authoritative) and the UI (previews). The AI only reads free text into
   structured parts (`src/server/services/revampAI.ts` and the `revamp-coach` /

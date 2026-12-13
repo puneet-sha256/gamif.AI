@@ -185,10 +185,49 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
   },
 ]
 
-/** The tour for the Today revamp build: Today replaces the Tasks tab */
-export function tourStepsFor(revampEnabled: boolean): TourStep[] {
+/** The tour for the Today revamp build: Today replaces the Tasks tab, and locked tabs are skipped */
+export function tourStepsFor(revampEnabled: boolean, unlocked: { journey: boolean; guild: boolean } = { journey: true, guild: true }): TourStep[] {
   if (!revampEnabled) return ONBOARDING_TOUR_STEPS
-  return ONBOARDING_TOUR_STEPS.filter(step => step.tab !== 'tasks').flatMap(step => {
+  const visible: Array<[string, string]> = [
+    ['Today', 'for your day'],
+    ['Profile', 'for stats'],
+    ['Inventory', 'for what you own'],
+    ['Shop', 'for what you want'],
+    ...(unlocked.journey ? [['Journey', 'for campaigns and insights'] as [string, string]] : []),
+    ...(unlocked.guild ? [['Guild', 'for allies and parties'] as [string, string]] : []),
+  ]
+  const locked: Array<[string, number]> = [
+    ...(unlocked.journey ? [] : [['Journey', 5] as [string, number]]),
+    ...(unlocked.guild ? [] : [['Guild', 10] as [string, number]]),
+  ]
+  const tabCountWord = ['Four', 'Five', 'Six'][visible.length - 4]
+  const tabNavBody = (
+    <>
+      {visible.map(([name, purpose], i) => (
+        <span key={name}>
+          {i > 0 && (i === visible.length - 1 ? ', and ' : ', ')}
+          <strong>{name}</strong> {purpose}
+        </span>
+      ))}
+      .
+      {locked.length > 0 && (
+        <>
+          {' '}More tabs appear as you level up:{' '}
+          {locked.map(([name, level], i) => (
+            <span key={name}>
+              {i > 0 && ' and '}
+              <strong>{name}</strong> at Level {level}
+            </span>
+          ))}
+          .
+        </>
+      )}
+    </>
+  )
+  return ONBOARDING_TOUR_STEPS
+    .filter(step => step.tab !== 'tasks')
+    .filter(step => (step.tab !== 'journey' || unlocked.journey) && (step.tab !== 'guild' || unlocked.guild))
+    .flatMap(step => {
     if (step.key === 'unclaimed-rewards') {
       return [{
         ...step,
@@ -210,15 +249,8 @@ export function tourStepsFor(revampEnabled: boolean): TourStep[] {
     return [
       {
         ...step,
-        title: 'Six tabs',
-        body: (
-          <>
-            <strong>Today</strong> for your day, <strong>Profile</strong> for stats,{' '}
-            <strong>Inventory</strong> for what you own, <strong>Shop</strong> for what you
-            want, <strong>Journey</strong> for campaigns and insights, and{' '}
-            <strong>Guild</strong> for allies and parties.
-          </>
-        ),
+        title: `${tabCountWord} tabs`,
+        body: tabNavBody,
       },
       {
         key: 'today-hub',

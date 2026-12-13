@@ -28,6 +28,10 @@ import TodayHub from './revamp/TodayHub'
 import QuickFeedback from './revamp/QuickFeedback'
 import { resetTeachingBubbles } from './revamp/bubbleContext'
 import { REVAMP_ENABLED } from '../client/revampFlag'
+
+// Levels at which the Today revamp shows the Journey and Guild tabs
+const JOURNEY_LEVEL = 5
+const GUILD_LEVEL = 10
 import { communityService, type CommunityState } from '../client/services/communityService'
 import {
   mapGeneratedTasksToTaskItems,
@@ -860,6 +864,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   }
 
   const userLevel = calculateLevelProgress(user.stats?.experience || 0).actualLevel
+  // The Today revamp reveals Journey and Guild only once their level is reached
+  const journeyUnlocked = !REVAMP_ENABLED || userLevel >= JOURNEY_LEVEL
+  const guildUnlocked = !REVAMP_ENABLED || userLevel >= GUILD_LEVEL
+  const visibleTabCount = 4 + (journeyUnlocked ? 1 : 0) + (guildUnlocked ? 1 : 0)
+  const shownTab: TabType = (activeTab === 'journey' && !journeyUnlocked) || (activeTab === 'guild' && !guildUnlocked)
+    ? 'today'
+    : activeTab
 
   const renderProfileTab = () => (
     <div className="tab-content">
@@ -1492,7 +1503,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   }
 
   const renderTabContent = () => {
-    switch (activeTab) {
+    switch (shownTab) {
       case 'today':
         return (
           <TodayHub
@@ -1500,6 +1511,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             sessionId={userDatabase.getSessionId()}
             bubblesEnabled={!showTour && !!user.catalog}
             onRewardsChanged={refreshUserTasks}
+            unlockedTabs={{ journey: journeyUnlocked, guild: guildUnlocked }}
           />
         )
       case 'profile':
@@ -1610,7 +1622,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       </div>
       
       <div className="dashboard-navigation">
-        <div className="nav-tabs" data-tour="tab-nav">
+        <div
+          className={REVAMP_ENABLED ? 'nav-tabs nav-tabs--counted' : 'nav-tabs'}
+          data-tour="tab-nav"
+          style={REVAMP_ENABLED ? ({ '--nav-count': visibleTabCount } as React.CSSProperties) : undefined}
+        >
           {REVAMP_ENABLED && (
             <button
               className={`nav-tab ${activeTab === 'today' ? 'active' : ''}`}
@@ -1651,23 +1667,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <span className="tab-icon"><SystemIcon name="shop" /></span>
             Shop
           </button>
-          <button
-            className={`nav-tab ${activeTab === 'journey' ? 'active' : ''}`}
-            onClick={() => setActiveTab('journey')}
-          >
-            <span className="tab-icon"><SystemIcon name="journey" /></span>
-            Journey
-          </button>
-          <button
-            className={`nav-tab ${activeTab === 'guild' ? 'active' : ''}`}
-            onClick={() => setActiveTab('guild')}
-            aria-label={`Guild${userLevel < 10 ? ', unlocks at Level 10' : ''}`}
-          >
-            <span className="tab-icon">
-              <SystemIcon name="guild" />
-            </span>
-            Guild
-          </button>
+          {journeyUnlocked && (
+            <button
+              className={`nav-tab ${activeTab === 'journey' ? 'active' : ''}`}
+              onClick={() => setActiveTab('journey')}
+              data-bubble="tab-journey"
+            >
+              <span className="tab-icon"><SystemIcon name="journey" /></span>
+              Journey
+            </button>
+          )}
+          {guildUnlocked && (
+            <button
+              className={`nav-tab ${activeTab === 'guild' ? 'active' : ''}`}
+              onClick={() => setActiveTab('guild')}
+              aria-label={`Guild${userLevel < GUILD_LEVEL ? `, unlocks at Level ${GUILD_LEVEL}` : ''}`}
+              data-bubble="tab-guild"
+            >
+              <span className="tab-icon">
+                <SystemIcon name="guild" />
+              </span>
+              Guild
+            </button>
+          )}
         </div>
       </div>
       
@@ -1699,7 +1721,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       {/* First-time onboarding tour, after the rewards calibration so it highlights the real dashboard */}
       <OnboardingTour
         isOpen={showTour && !showIntake}
-        steps={tourStepsFor(REVAMP_ENABLED)}
+        steps={tourStepsFor(REVAMP_ENABLED, { journey: journeyUnlocked, guild: guildUnlocked })}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onComplete={() => closeTour(true)}
@@ -1720,7 +1742,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       />
 
       {REVAMP_ENABLED && !showTour && !showIntake && (
-        <QuickFeedback userId={user.id} sessionId={userDatabase.getSessionId()} screen={TAB_NAMES[activeTab]} />
+        <QuickFeedback userId={user.id} sessionId={userDatabase.getSessionId()} screen={TAB_NAMES[shownTab]} />
       )}
 
       <FollowRequestsModal

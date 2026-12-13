@@ -1267,6 +1267,11 @@ button {
     overflow-x: auto;
   }
 
+  /* Today revamp: tabs unlock with level, so size the grid to what is shown */
+  .nav-tabs.nav-tabs--counted {
+    grid-template-columns: repeat(var(--nav-count, 6), minmax(0, 1fr));
+  }
+
   .nav-tab {
     justify-content: center;
     min-width: 0;

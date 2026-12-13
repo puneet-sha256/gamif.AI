@@ -41,6 +41,8 @@ interface TodayHubProps {
   bubblesEnabled: boolean
   /** Called after anything that changes unclaimed rewards */
   onRewardsChanged: () => Promise<void> | void
+  /** Level-gated tabs currently shown in the navigation */
+  unlockedTabs?: { journey: boolean; guild: boolean }
 }
 
 export default function TodayHub(props: TodayHubProps) {
@@ -62,7 +64,7 @@ type GoalSheetState = { goal?: RevampGoal | null; text?: string; fromProfile?: b
 
 const PREVIEW_TIMES = ['06:00', '07:30', '12:00', '21:30', '23:30']
 
-function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps & { onReady: (ready: boolean) => void }) {
+function TodayView({ user, sessionId, onRewardsChanged, onReady, unlockedTabs }: TodayHubProps & { onReady: (ready: boolean) => void }) {
   const { request } = useTeachingBubbles()
   const [revamp, setRevamp] = useState<RevampData | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -197,6 +199,11 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
     if (derived.quits.length) request('quit-card')
     if (derived.courage.length) request('courage-card')
   }, [derived, request])
+
+  useEffect(() => {
+    if (unlockedTabs?.journey) request('tab-journey')
+    if (unlockedTabs?.guild) request('tab-guild')
+  }, [unlockedTabs?.journey, unlockedTabs?.guild, request])
 
   // ── Actions ──
   const canUndo = (event: RevampEvent): boolean =>
