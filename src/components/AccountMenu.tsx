@@ -7,6 +7,8 @@ interface AccountMenuProps {
   username: string
   onFeedback: () => void
   onReplayTour: () => void
+  /** Today revamp build only: shows the teaching bubbles again */
+  onShowTips?: () => void
   onLogout: () => void
 }
 
@@ -15,6 +17,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({
   username,
   onFeedback,
   onReplayTour,
+  onShowTips,
   onLogout,
 }) => {
   const { theme, toggleTheme } = useTheme()
@@ -99,6 +102,15 @@ const AccountMenu: React.FC<AccountMenuProps> = ({
               <small>Review how each part of Gamif.AI works</small>
             </span>
           </button>
+          {onShowTips && (
+            <button type="button" role="menuitem" onClick={() => runAndClose(onShowTips)}>
+              <SystemIcon name="today" />
+              <span>
+                <strong>Show Today tips again</strong>
+                <small>Replay the teaching bubbles on Today</small>
+              </span>
+            </button>
+          )}
           <div className="account-menu__divider" />
           <button
             type="button"

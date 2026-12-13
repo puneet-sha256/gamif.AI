@@ -17,6 +17,11 @@ import {
 import { healthCheck } from './src/server/routes/healthRoutes'
 import { submitFeedback } from './src/server/routes/feedbackRoutes'
 import { submitDesignFeedback, listDesignFeedback } from './src/server/routes/designFeedbackRoutes'
+import {
+  getRevampState, saveRoutine, deleteRoutine, checkInRoutine, saveGoal, deleteGoal,
+  logGrowthActivity, logNewActivity, logQuit, logCourage, logRest, setMode,
+  scoreVerdict, undoEvent, coachMessage, suggestGoal
+} from './src/server/routes/revampRoutes'
 import { previewProduct } from './src/server/routes/productRoutes'
 import {
   acceptPartyInvite,
@@ -197,6 +202,24 @@ app.post('/api/community/party/leave', serializeCommunityRequest(leaveParty))
 // Design feedback from prototypes and the revamp test build (stored locally)
 app.post('/api/design-feedback', submitDesignFeedback)
 app.get('/api/design-feedback', listDesignFeedback)
+
+// Today (reward engine revamp)
+app.get('/api/revamp/:sessionId', getRevampState)
+app.post('/api/revamp/routine', saveRoutine)
+app.delete('/api/revamp/routine', deleteRoutine)
+app.post('/api/revamp/checkin', checkInRoutine)
+app.post('/api/revamp/goal', saveGoal)
+app.delete('/api/revamp/goal', deleteGoal)
+app.post('/api/revamp/log', logGrowthActivity)
+app.post('/api/revamp/new-activity', logNewActivity)
+app.post('/api/revamp/quit', logQuit)
+app.post('/api/revamp/courage', logCourage)
+app.post('/api/revamp/rest', logRest)
+app.post('/api/revamp/mode', setMode)
+app.post('/api/revamp/verdict', scoreVerdict)
+app.post('/api/revamp/undo', undoEvent)
+app.post('/api/revamp/coach', coachMessage)
+app.post('/api/revamp/suggest-goal', suggestGoal)
 
 // -----------------------------
 //  Serve built frontend (Vite dist)

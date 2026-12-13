@@ -56,7 +56,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
       'exact': 'Exact Match',
       'similar': 'Similar Match',
       'goal-aligned': 'Goal Aligned',
-      'unrelated': 'Unrelated'
+      'unrelated': 'Unrelated',
+      'today': 'Today'
     }
     return labels[matchType] || matchType
   }
@@ -66,7 +67,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
       'exact': '✅',
       'similar': '🔄',
       'goal-aligned': '🎯',
-      'unrelated': '📌'
+      'unrelated': '📌',
+      'today': '☀️'
     }
     return icons[matchType] || '•'
   }

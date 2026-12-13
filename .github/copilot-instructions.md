@@ -142,19 +142,61 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 - Calibration: `/api/ai/intake/*`
 - In-app bug/feature reports: `POST /api/feedback` (emailed through ACS)
 - Design feedback: `POST /api/design-feedback`, `GET /api/design-feedback`
+- Today (revamp): `/api/revamp/*` (state, routines, goals, check-ins, logs,
+  modes, score feedback, undo, coach and goal suggestions)
 
+## Today (reward engine revamp, opt-in)
+
+The revamp turns the mockup into a working **Today** tab. It is behind
+`VITE_ENABLE_REVAMP=true`; with the flag off the app behaves exactly like
+`main`, so E2E tests and production are unaffected. Locally, put the flag in
+the gitignored `.env.development.local` (already present on the Dev Box) and
+restart Vite.
+
+- **Scoring is fixed code** in `src/shared/revamp/engine.ts`, shared by the
+  API (authoritative) and the UI (previews). The AI only reads free text into
+  structured parts (`src/server/services/revampAI.ts` and the `revamp-coach` /
+  `revamp-goal-setup` prompts on the `brain` deployment) and falls back to
+  offline heuristics when it is unavailable.
+- **Data** lives in `user.revamp` (`src/shared/types/revamp.types.ts`):
+  routines, growth/quit/courage goals, an event log, and the current life mode.
+  Cosmos stores it as a `revamp` sub-document. Every rewarded event is also
+  added to `unclaimedRewards` (`matchType: 'today'`, `systemVersion: 'v3'`) and
+  `taskHistory`, so the existing claim flow, streak shards, levels and heatmap
+  apply unchanged. Undo works only while the reward is unclaimed.
+- **Routines** check in three ways: any time, by a set time (late = half XP),
+  or confirm next morning (locked tonight; an "About last night" card from
+  04:00 the next day). Close = half, No = +1 XP and streak ×0.65, Something
+  came up = +1 XP and streak paused. Missed scheduled days decay streaks softly
+  unless a mode protects them.
+- **Growth** logs score `effort units × stretch × modifiers`. The usual is the
+  median of recent logs (seeded by the setup usual), the stretch zone is
+  +10–30%, unlikely amounts ask for confirmation, and the safe limit is 2× usual.
+- **Quit** goals reward clean days and resisted urges; slips earn +2 XP and
+  shrink the streak. **Courage** ladders reward by reported discomfort (1–10).
+- **Modes** (sick, travelling, exam, low energy, custom) pause streaks and
+  relax rules for a set number of days, then expire into `modeHistory`.
+- **Teaching bubbles** (`src/components/revamp/TeachingBubble.tsx`, copy in
+  `teachingBubbles.ts`): a 7-tip intro on Today after the onboarding tour, plus
+  one-time contextual tips. Seen tips are stored per user in `localStorage`
+  (`gamifai_bubbles_v1_<userId>`); "Show Today tips again" in the account menu
+  resets them.
+- In test builds (`import.meta.env.DEV`), a control under Today previews other
+  times of day; actions use the previewed time.
 ## Design prototypes and feedback
 
 - `docs/mockups/reward-engine-v3.html` is a clickable prototype of the
   reward-engine redesign. With `npm run dev:full` running, open
   `http://localhost:5173/docs/mockups/reward-engine-v3.html`.
-- Its 💬 Feedback button posts to `/api/design-feedback`, which appends entries to
+- Its 💬 Feedback button, and the in-app 💬 Feedback button shown when the
+  revamp is enabled, post to `/api/design-feedback`, which appends entries to
   `data/design-feedback.json` (independent of `STORAGE_MODE`). Each entry records
-  the step, example user and, optionally, the element the reviewer pointed at.
+  the step or screen, the signed-in user (app only) and, optionally, the
+  element the reviewer pointed at.
 - To review feedback, read `data/design-feedback.json`, then set each entry's
   `status` (`new`, `discussing`, `fixed`, `later` or `wontfix`) and an
-  optional `reply`. The prototype's "Your feedback" tab shows both to the
-  reviewer.
+  optional `reply`. Both feedback panels have a "Your feedback" tab that shows
+  them to the reviewer.
 - Routines added inside the prototype are stored only in that browser's
   `localStorage`; "Reset mockup" clears them.
 

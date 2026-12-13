@@ -1,4 +1,5 @@
 import type { CatalogData } from './catalog.types'
+import type { RevampData } from './revamp.types'
 import type {
   CommunityIdentity,
   CommunityUserSnapshot,
@@ -115,7 +116,8 @@ export interface UnclaimedReward {
   signature?: string             // tag|category|modifier — used by feedback to find the catalog row
   tier?: RewardTier              // discrete tier from classifier
   tierMultiplier?: number        // 1.20 | 1.10 | 1.0 | 0.80 | 0
-  systemVersion?: 'v2'           // omit on v1 entries
+  systemVersion?: 'v2' | 'v3'    // omit on v1 entries; v3 = Today (reward engine revamp)
+  revampEventId?: string         // v3: the Today event that produced this reward
   rateBreakdown?: RewardRateBreakdown
 }
 
@@ -169,7 +171,8 @@ export interface CompletedTask {
   signature?: string
   tier?: RewardTier
   tierMultiplier?: number
-  systemVersion?: 'v2'
+  systemVersion?: 'v2' | 'v3'
+  revampEventId?: string
   rateBreakdown?: RewardRateBreakdown
 }
 
@@ -208,6 +211,7 @@ export interface User {
   party?: Party
   partyInvites?: PartyInvite[]
   feedbackSubmissionTimestamps?: string[]
+  revamp?: RevampData // Today: routines, growth/quit/courage goals and their events
 }
 
 export interface UserRegistration {

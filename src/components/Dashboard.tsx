@@ -23,7 +23,10 @@ import FeedbackModal from './FeedbackModal'
 import FollowRequestsModal from './FollowRequestsModal'
 import SystemIcon from './SystemIcon'
 import AccountMenu from './AccountMenu'
-import { ONBOARDING_TOUR_STEPS } from './onboardingTourSteps'
+import { tourStepsFor } from './onboardingTourSteps'
+import TodayHub from './revamp/TodayHub'
+import QuickFeedback from './revamp/QuickFeedback'
+import { resetTeachingBubbles } from './revamp/bubbleContext'
 import { communityService, type CommunityState } from '../client/services/communityService'
 import {
   mapGeneratedTasksToTaskItems,
@@ -45,13 +48,26 @@ interface DashboardProps {
   onLogout: () => void
 }
 
-type TabType = 'profile' | 'tasks' | 'inventory' | 'shop' | 'journey' | 'guild'
+type TabType = 'today' | 'profile' | 'tasks' | 'inventory' | 'shop' | 'journey' | 'guild'
+
+// The Today revamp is opt-in while it is being tested (VITE_ENABLE_REVAMP=true)
+const REVAMP_ENABLED = import.meta.env.VITE_ENABLE_REVAMP === 'true'
+
+const TAB_NAMES: Record<TabType, string> = {
+  today: 'Today',
+  profile: 'Profile',
+  tasks: 'Tasks',
+  inventory: 'Inventory',
+  shop: 'Shop',
+  journey: 'Journey',
+  guild: 'Guild',
+}
 
 const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const { user, logout, editGeneratedTask, deleteGeneratedTask, addUserTask, addShopItem, deleteShopItem, getShopItems, buyShopItem, useInventoryItem, updateUser, refreshUser, refreshUserTasks } = useAuth()
   const { showSuccess, showError, showWarning, showInfo } = useAlert()
   const { showConfirm } = useConfirm()
-  const [activeTab, setActiveTab] = useState<TabType>('profile')
+  const [activeTab, setActiveTab] = useState<TabType>(REVAMP_ENABLED ? 'today' : 'profile')
   const [communityState, setCommunityState] = useState<CommunityState>({
     followers: [],
     following: [],
@@ -106,6 +122,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     if (markCompleted && tourStorageKey) {
       try { window.localStorage.setItem(tourStorageKey, 'true') } catch { /* no-op */ }
     }
+    // Hand over to the Today teaching bubbles
+    if (REVAMP_ENABLED) setActiveTab('today')
+  }
+
+  const showTodayTips = () => {
+    if (!user?.id) return
+    resetTeachingBubbles(user.id)
+    setActiveTab('today')
   }
 
   const relaunchTour = () => {
@@ -466,6 +490,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       
       // Step 1: Claim rewards for each date and check for level-ups
       let allSuccess = true
+      const claimedDates: string[] = []
       let leveledUp = false
       let newLevel = currentLevel
       let totalBaseShards = 0
@@ -494,16 +519,23 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         console.log('📦 Base shards breakdown:', baseShardsBreakdown)
         console.log('💰 Total shards:', dateRewards.totalShards)
         
-        const result = await userService.claimRewards({
-          sessionId,
-          totalXP: dateRewards.totalXP,
-          totalShards: dateRewards.totalShards,
-          strengthXP: dateRewards.strengthXP,
-          intelligenceXP: dateRewards.intelligenceXP,
-          charismaXP: dateRewards.charismaXP,
-          activityDate: date,
-          baseShardsBreakdown
-        })
+        let result: Awaited<ReturnType<typeof userService.claimRewards>>
+        try {
+          result = await userService.claimRewards({
+            sessionId,
+            totalXP: dateRewards.totalXP,
+            totalShards: dateRewards.totalShards,
+            strengthXP: dateRewards.strengthXP,
+            intelligenceXP: dateRewards.intelligenceXP,
+            charismaXP: dateRewards.charismaXP,
+            activityDate: date,
+            baseShardsBreakdown
+          })
+        } catch (claimError) {
+          console.error(`❌ Failed to claim rewards for date ${date}:`, claimError)
+          allSuccess = false
+          break
+        }
         
         console.log('🎯 Claim result:', {
           baseShards: result.baseShards,
@@ -514,7 +546,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         if (!result.success) {
           allSuccess = false
           console.error(`❌ Failed to claim rewards for date ${date}`)
+          break
         } else {
+          claimedDates.push(date)
           // Track base and final shards
           if (result.baseShards !== undefined && result.finalShards !== undefined) {
             totalBaseShards = Number((totalBaseShards + result.baseShards).toFixed(2))
@@ -593,7 +627,37 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         }
       } else {
         console.error('❌ Failed to claim rewards - API call failed')
-        showError('Failed to claim rewards. Please try again.')
+        // Dates that were already applied must not stay claimable, or a retry would award them twice
+        if (claimedDates.length > 0 && user.id) {
+          const remaining = rewards.activities.filter(
+            activity => !claimedDates.includes(activity.activityDate || new Date().toISOString().split('T')[0])
+          )
+          const sum = (category?: string, field: 'xpEarned' | 'shardsEarned' = 'xpEarned') => Number(remaining
+            .filter(activity => !category || activity.category === category)
+            .reduce((total, activity) => total + activity[field], 0)
+            .toFixed(2))
+          try {
+            await apiClient.put(`/user/${user.id}`, {
+              unclaimedRewards: remaining.length === 0 ? null : {
+                activities: remaining,
+                totalXP: sum(),
+                totalShards: sum(undefined, 'shardsEarned'),
+                categoryBreakdown: {
+                  Strength: { xp: sum('Strength'), shards: sum('Strength', 'shardsEarned') },
+                  Intelligence: { xp: sum('Intelligence'), shards: sum('Intelligence', 'shardsEarned') },
+                  Charisma: { xp: sum('Charisma'), shards: sum('Charisma', 'shardsEarned') },
+                },
+                lastUpdated: new Date().toISOString(),
+              },
+            })
+            await refreshUserTasks()
+          } catch (clearError) {
+            console.error('❌ Error removing claimed dates from unclaimed rewards:', clearError)
+          }
+          showError('Some rewards were claimed, but not all. Please try again for the rest.')
+        } else {
+          showError('Failed to claim rewards. Please try again.')
+        }
       }
     } catch (error) {
       console.error('❌ Error claiming rewards:', error)
@@ -1428,6 +1492,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
   const renderTabContent = () => {
     switch (activeTab) {
+      case 'today':
+        return (
+          <TodayHub
+            user={user}
+            sessionId={userDatabase.getSessionId()}
+            bubblesEnabled={!showTour && !!user.catalog}
+            onRewardsChanged={refreshUserTasks}
+          />
+        )
       case 'profile':
         return renderProfileTab()
       case 'tasks':
@@ -1529,13 +1602,23 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             username={user.username}
             onFeedback={() => setShowFeedback(true)}
             onReplayTour={relaunchTour}
+            onShowTips={REVAMP_ENABLED ? showTodayTips : undefined}
             onLogout={handleLogout}
           />
         </div>
       </div>
       
       <div className="dashboard-navigation">
-        <div className="nav-tabs" data-tour="tab-nav">
+        <div className={`nav-tabs ${REVAMP_ENABLED ? 'nav-tabs--seven' : ''}`} data-tour="tab-nav">
+          {REVAMP_ENABLED && (
+            <button
+              className={`nav-tab ${activeTab === 'today' ? 'active' : ''}`}
+              onClick={() => setActiveTab('today')}
+            >
+              <span className="tab-icon"><SystemIcon name="today" /></span>
+              Today
+            </button>
+          )}
           <button 
             className={`nav-tab ${activeTab === 'profile' ? 'active' : ''}`}
             onClick={() => setActiveTab('profile')}
@@ -1612,7 +1695,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       {/* First-time onboarding tour */}
       <OnboardingTour
         isOpen={showTour}
-        steps={ONBOARDING_TOUR_STEPS}
+        steps={tourStepsFor(REVAMP_ENABLED)}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onComplete={() => closeTour(true)}
@@ -1631,6 +1714,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         onClose={closeFeedback}
         onSubmitted={showSuccess}
       />
+
+      {REVAMP_ENABLED && !showTour && !showIntake && (
+        <QuickFeedback userId={user.id} sessionId={userDatabase.getSessionId()} screen={TAB_NAMES[activeTab]} />
+      )}
 
       <FollowRequestsModal
         isOpen={showFollowRequests}

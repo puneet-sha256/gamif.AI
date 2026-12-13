@@ -20,7 +20,7 @@
     "server.ts",
     "src/server/**/*.ts",
     "src/utils/logger.ts",             // <- include only server-safe utils
-    "src/shared/types/**/*.ts"
+    "src/shared/**/*.ts"
   ],
   "exclude": [
     "src/**/*.tsx",

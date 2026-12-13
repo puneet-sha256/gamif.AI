@@ -76,6 +76,7 @@ const RewardClaimModal: React.FC<RewardClaimModalProps> = ({
       'goal-similar': 'Goal — similar',
       'category-aligned': 'Category-aligned',
       'unrelated': 'Unrelated',
+      'today': 'Today',
     }
     return labels[matchType] || matchType
   }
@@ -89,6 +90,7 @@ const RewardClaimModal: React.FC<RewardClaimModalProps> = ({
       'goal-exact': '✅',
       'goal-similar': '🔄',
       'category-aligned': '◐',
+      'today': '☀️',
     }
     return icons[matchType] || '•'
   }

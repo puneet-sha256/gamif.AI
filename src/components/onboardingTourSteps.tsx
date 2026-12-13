@@ -184,3 +184,36 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
     ),
   },
 ]
+
+/** The tour for the Today revamp build: one extra step and seven tabs */
+export function tourStepsFor(revampEnabled: boolean): TourStep[] {
+  if (!revampEnabled) return ONBOARDING_TOUR_STEPS
+  return ONBOARDING_TOUR_STEPS.flatMap(step => {
+    if (step.key !== 'tab-nav') return [step]
+    return [
+      {
+        ...step,
+        title: 'Seven tabs',
+        body: (
+          <>
+            <strong>Today</strong> for your day, <strong>Profile</strong> for stats,{' '}
+            <strong>Tasks</strong> for daily challenges, <strong>Inventory</strong> for
+            what you own, <strong>Shop</strong> for what you want, <strong>Journey</strong>{' '}
+            for campaigns and insights, and <strong>Guild</strong> for allies and parties.
+          </>
+        ),
+      },
+      {
+        key: 'today-hub',
+        tab: 'today',
+        title: 'Today: your new home',
+        body: (
+          <>
+            Your routines, growth goals and the coach in one place, built from your own
+            goals. When the tour ends, short tips will point out each part as you use it.
+          </>
+        ),
+      },
+    ]
+  })
+}

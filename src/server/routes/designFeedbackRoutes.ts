@@ -1,20 +1,21 @@
 import type { Request, Response } from 'express'
 import fs from 'fs-extra'
 import path from 'path'
-import { DATA_DIR } from '../utils/dataOperations'
+import { DATA_DIR, findSessionById, findUserById } from '../utils/dataOperations'
 import { createSuccessResponse, createErrorResponse, ErrorMessages } from '../utils/responseHelpers'
 import { logger } from '../../utils/logger'
 
-// Design feedback captured from prototypes (e.g. docs/mockups). Stored as a JSON
+// Design feedback captured from prototypes (docs/mockups) and the in-app revamp Feedback button.
+// Stored as a JSON
 // file regardless of STORAGE_MODE because it is review data, not user data.
 // Status and reply are set by maintainers when an item is addressed.
 
 const FEEDBACK_FILE = path.join(DATA_DIR, 'design-feedback.json')
-const FEEDBACK_TYPES = ['bug', 'confusing', 'idea', 'like', 'other'] as const
+const FEEDBACK_TYPES = ['bug', 'confusing', 'idea', 'like', 'reward', 'other'] as const
 const MAX_MESSAGE_LENGTH = 4000
 const MAX_CONTEXT_FIELD_LENGTH = 300
 const MAX_ENTRIES = 2000
-const CONTEXT_FIELDS = ['page', 'step', 'stepTitle', 'persona', 'target', 'url'] as const
+const CONTEXT_FIELDS = ['page', 'step', 'stepTitle', 'persona', 'target', 'url', 'source', 'screen', 'viewport', 'theme'] as const
 
 type FeedbackType = typeof FEEDBACK_TYPES[number]
 type FeedbackStatus = 'new' | 'discussing' | 'fixed' | 'later' | 'wontfix'
@@ -26,6 +27,8 @@ interface FeedbackEntry {
   type: FeedbackType
   message: string
   context: FeedbackContext
+  /** Present when sent from the app by a signed-in user */
+  user?: { id: string; username: string }
   status: FeedbackStatus
   reply?: string
   updatedAt?: string
@@ -59,8 +62,15 @@ function sanitizeContext(raw: unknown): FeedbackContext {
   return context
 }
 
+async function userForSession(sessionId: unknown): Promise<{ id: string; username: string } | undefined> {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) return undefined
+  const session = await findSessionById(sessionId.trim())
+  const user = session ? await findUserById(session.userId) : null
+  return user ? { id: user.id, username: user.username } : undefined
+}
+
 export async function submitDesignFeedback(req: Request, res: Response) {
-  const { type, message, context } = (req.body ?? {}) as { type?: unknown; message?: unknown; context?: unknown }
+  const { type, message, context, sessionId } = (req.body ?? {}) as { type?: unknown; message?: unknown; context?: unknown; sessionId?: unknown }
 
   if (typeof type !== 'string' || !(FEEDBACK_TYPES as readonly string[]).includes(type)) {
     return res.status(400).json(createErrorResponse(`type must be one of: ${FEEDBACK_TYPES.join(', ')}`))
@@ -71,6 +81,7 @@ export async function submitDesignFeedback(req: Request, res: Response) {
   }
 
   try {
+    const user = await userForSession(sessionId)
     const entry = await enqueueWrite(async () => {
       const entries = await readEntries()
       if (entries.length >= MAX_ENTRIES) {
@@ -82,6 +93,7 @@ export async function submitDesignFeedback(req: Request, res: Response) {
         type: type as FeedbackType,
         message: text,
         context: sanitizeContext(context),
+        ...(user ? { user } : {}),
         status: 'new',
       }
       await fs.ensureDir(DATA_DIR)
@@ -101,10 +113,12 @@ export async function submitDesignFeedback(req: Request, res: Response) {
   }
 }
 
-export async function listDesignFeedback(_req: Request, res: Response) {
+/** With ?sessionId= returns that user's entries; without it, prototype entries (no user) */
+export async function listDesignFeedback(req: Request, res: Response) {
   try {
+    const user = await userForSession(req.query.sessionId)
     await writeQueue.catch(() => undefined)
-    const entries = await readEntries()
+    const entries = (await readEntries()).filter(e => (user ? e.user?.id === user.id : !e.user))
     entries.sort((a, b) => b.id - a.id)
     res.json(createSuccessResponse('Feedback retrieved', { entries }))
   } catch (error) {
