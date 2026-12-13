@@ -1,0 +1,2105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamif.AI · Reward engine v3 · UI walkthrough (mockup)</title>
+<style>
+:root{
+  --bg:#f4f4f8; --app-bg:#fafafa; --surface:#fff; --muted-surface:#f3f3f6;
+  --border:#e5e5e5; --border-strong:#d4d4d4;
+  --text:#111; --text2:#555; --muted:#888;
+  --accent:#6366f1; --accent2:#8b5cf6; --accent3:#06b6d4; --accent-bg:rgba(99,102,241,.09);
+  --str:#ef4444; --str-bg:#fef2f2; --int:#3b82f6; --int-bg:#eff6ff; --cha:#a855f7; --cha-bg:#faf5ff;
+  --good:#16a34a; --good-bg:#f0fdf4; --warn:#b45309; --warn-bg:#fffbeb; --teal:#0f766e; --teal-bg:#f0fdfa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button{font:inherit}
+.muted{color:var(--muted)}
+.orange{color:#c2410c}
+.bad{color:#dc2626}
+
+/* ── Page chrome ─────────────────────────────────────────── */
+.topbar{display:flex;align-items:center;gap:14px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.brand{font-weight:800;letter-spacing:.08em;background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:18px}
+.topbar .sub{color:var(--text2);font-size:13px}
+.tag-mock{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--warn-bg);color:var(--warn);border:1px solid #fde68a;white-space:nowrap}
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 53px)}
+nav{background:#fff;border-right:1px solid var(--border);padding:14px 10px;position:sticky;top:53px;height:calc(100vh - 53px);overflow:auto}
+nav h4{margin:6px 10px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+nav button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--text2);font-size:13px}
+nav button:hover{background:var(--muted-surface)}
+nav button .n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--muted-surface);display:grid;place-items:center;font-size:11px;font-weight:700}
+nav button.active{background:var(--accent-bg);color:var(--text);font-weight:600}
+nav button.active .n{background:var(--accent);color:#fff}
+main{padding:22px}
+
+/* ── Persona bar ─────────────────────────────────────────── */
+.persona-bar{max-width:1120px;margin:0 auto 18px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--muted-surface);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--text2);font-size:13px}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.persona-blurb{flex-basis:100%;font-size:13px;color:var(--text2)}
+.custom-form{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:10px;border-top:1px dashed var(--border)}
+.field{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--text2);font-weight:600}
+.field input,.field select{border:1px solid var(--border-strong);border-radius:9px;padding:6px 9px;font:inherit;font-size:13px;min-width:120px;background:#fff}
+#cf-error{color:#dc2626;font-size:12px;flex-basis:100%}
+
+.scene{display:none;grid-template-columns:minmax(340px,410px) minmax(280px,1fr);gap:28px;align-items:start;max-width:1120px;margin:0 auto}
+.scene.active{display:grid}
+
+/* ── Notes panel ─────────────────────────────────────────── */
+.notes{background:#fff;border:1px solid var(--border);border-radius:18px;padding:22px 24px;position:sticky;top:75px}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:700}
+.notes h2{margin:4px 0 10px;font-size:21px;line-height:1.25}
+.notes h4{margin:16px 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.notes ul,.notes ol{margin:0;padding-left:18px}
+.notes li{margin:4px 0}
+.pipeline{display:flex;flex-wrap:wrap;gap:4px}
+.pipeline span{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--muted-surface);color:var(--muted)}
+.pipeline span.on{background:var(--accent);color:#fff}
+.try{background:var(--accent-bg);border-radius:10px;padding:9px 12px;font-size:13px;margin-top:14px}
+.rule{background:var(--teal-bg);border:1px solid #99f6e4;color:#115e59;border-radius:10px;padding:9px 12px;font-size:13px;margin-top:12px}
+.problem{background:var(--str-bg);border:1px solid #fecaca;border-radius:10px;padding:9px 12px;font-size:13px;color:#991b1b}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:8px}
+
+/* ── Device frame & app chrome ───────────────────────────── */
+.device{background:var(--app-bg);border:10px solid #1e1e28;border-radius:34px;box-shadow:0 20px 50px rgba(17,17,40,.18);overflow:hidden;height:780px;display:flex;flex-direction:column;position:relative}
+.app-head{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--border)}
+.logo{font-weight:800;letter-spacing:.06em;font-size:14px;background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.head-right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--muted-surface);color:var(--text2);white-space:nowrap;border:0;cursor:default}
+.pill.lv{background:var(--accent-bg);color:var(--accent)}
+.pill.click{cursor:pointer}
+.pill.teal{background:var(--teal-bg);color:var(--teal)}
+.back{font-weight:700;font-size:15px}
+.tabs{display:flex;gap:4px;padding:7px 10px;background:#fff;border-bottom:1px solid var(--border)}
+.tabs span{flex:1;text-align:center;padding:6px 0;border-radius:8px;font-size:12px;color:var(--text2)}
+.tabs span.on{background:var(--accent-bg);color:var(--accent);font-weight:700}
+.app-body{flex:1;overflow:auto;padding:14px;position:relative}
+.composer{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#fff;border-top:1px solid var(--border)}
+.composer .input{flex:1;background:var(--muted-surface);border-radius:999px;padding:10px 14px;color:var(--muted);font-size:13px}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--muted-surface);flex:0 0 38px}
+.icon-btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+
+/* ── Generic components ──────────────────────────────────── */
+.sec{margin-bottom:16px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 7px}
+.sec-h h3{margin:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--text2)}
+.sec-h small{color:var(--muted);font-size:11.5px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:11px 13px}
+.card + .card{margin-top:8px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.row:first-child{border-top:0;padding-top:2px}
+.row .title{font-weight:600;font-size:13.5px}
+.row .sub,.sub2{font-size:12px;color:var(--text2)}
+.right{margin-left:auto;text-align:right}
+.flexrow{display:flex;align-items:center;gap:8px}
+.dayrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.check{width:22px;height:22px;border-radius:7px;border:2px solid var(--border-strong);display:grid;place-items:center;flex:0 0 22px;color:transparent;font-size:13px;font-weight:800;background:#fff}
+[data-routines] .check.open,[data-routines] .check.on,[data-routines] .check.lock,[data-routines] .check.off,[data-routines] .check.missed{cursor:pointer}
+.check.on{background:var(--good);border-color:var(--good);color:#fff}
+.check.paused{border-style:dashed}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--muted-surface);color:var(--text2);white-space:nowrap}
+.badge.str{background:var(--str-bg);color:var(--str)}
+.badge.int{background:var(--int-bg);color:var(--int)}
+.badge.cha{background:var(--cha-bg);color:var(--cha)}
+.badge.good{background:var(--good-bg);color:var(--good)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.accent{background:var(--accent-bg);color:var(--accent)}
+.badge.teal{background:var(--teal-bg);color:var(--teal)}
+.badge.stretch{background:linear-gradient(90deg,#fff7ed,#ffedd5);color:#c2410c}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.btn{border:1px solid var(--border-strong);background:#fff;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--text)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.btn.good{background:var(--good-bg);border-color:#bbf7d0;color:var(--good)}
+.btn.soft{background:var(--muted-surface);border-color:transparent}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.link{color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.mini-bar{position:relative;height:8px;background:var(--muted-surface);border-radius:999px;margin:9px 0 4px}
+.mini-bar .band{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#fed7aa,#fb923c);border-radius:999px}
+.mini-bar .mark{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--text)}
+.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:12.5px;margin-bottom:12px}
+.banner.sick{background:var(--teal-bg);border:1px solid #99f6e4;color:#115e59}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-grid.four{grid-template-columns:repeat(4,1fr)}
+.stat{background:var(--muted-surface);border-radius:10px;padding:8px 6px;text-align:center;font-size:11px;color:var(--text2)}
+.stat b{display:block;font-size:16px;color:var(--text)}
+.hidden{display:none !important}
+.fade-in{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── Chat & reward cards ─────────────────────────────────── */
+.chat{display:flex;flex-direction:column;gap:9px}
+.date-sep{align-self:center;font-size:11px;color:var(--muted);background:var(--muted-surface);padding:3px 10px;border-radius:999px}
+.msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:13.5px}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-right-radius:5px}
+.msg.coach{align-self:flex-start;background:#fff;border:1px solid var(--border);border-bottom-left-radius:5px}
+.who{font-size:11px;color:var(--muted);margin:2px 0 -4px 4px}
+.reward{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px}
+.reward.warnline{border-color:#fde68a;background:#fffdf5}
+.reward .top{display:flex;align-items:center;gap:9px}
+.ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--str-bg);font-size:18px;flex:0 0 36px}
+.ico.int{background:var(--int-bg)} .ico.cha{background:var(--cha-bg)} .ico.teal{background:var(--teal-bg)} .ico.warn{background:var(--warn-bg)}
+.reward .name{font-weight:700;font-size:14px}
+.reward .meta{font-size:12px;color:var(--text2)}
+.xp{margin-left:auto;text-align:right;white-space:nowrap}
+.xp b{font-size:19px;display:block;line-height:1.1}
+.xp small{color:var(--text2);font-size:11.5px}
+.reason{margin-top:9px;font-size:12.5px;color:var(--text2);background:var(--muted-surface);border-radius:10px;padding:8px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{border:1px solid var(--border-strong);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--text)}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.other{border-style:dashed;color:var(--text2)}
+.chip.other.on{background:#fff;color:var(--accent);border-color:var(--accent)}
+.chip.custom{border-color:var(--accent3)}
+.chip.custom.on{background:var(--accent3);border-color:var(--accent3);color:#fff}
+.qlabel{font-size:12px;color:var(--text2);margin-top:11px;font-weight:700}
+.inline-input{display:flex;gap:6px;margin-top:8px;align-items:center}
+.inline-input input,.textarea{flex:1;min-width:0;border:1px solid var(--border-strong);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+.inline-input .unit{font-size:12.5px;color:var(--text2);font-weight:600}
+.textarea{width:100%;min-height:62px;resize:none;margin-top:8px}
+.sub-rows .row{padding:7px 0}
+.total{display:flex;justify-content:space-between;font-weight:700;padding-top:8px;margin-top:4px;border-top:2px solid var(--border)}
+table.bd{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+table.bd td{padding:5px 0;border-bottom:1px dashed var(--border)}
+table.bd td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.bd tr.sum td{border-bottom:0;font-weight:800;font-size:13.5px;padding-top:7px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:4px}
+.kv span:nth-child(odd){color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.range-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* ── Chart & bars ────────────────────────────────────────── */
+.chart{position:relative;height:140px;display:flex;align-items:flex-end;gap:5px;padding:0 2px;margin-top:8px}
+.chart .bar{flex:1;background:linear-gradient(180deg,#a5b4fc,var(--accent));border-radius:5px 5px 2px 2px;position:relative;z-index:1}
+.chart .bar.top{background:linear-gradient(180deg,#fdba74,#ea580c)}
+.chart .band{position:absolute;left:0;right:0;background:rgba(251,146,60,.16);border-top:1px dashed #fb923c;border-bottom:1px dashed #fb923c;z-index:0}
+.chart .base{position:absolute;left:0;right:0;border-top:2px solid var(--text);z-index:2}
+.chart .base span{position:absolute;right:0;top:-17px;font-size:10px;font-weight:700;background:#fff;padding:0 3px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--text2);margin-top:6px;flex-wrap:wrap}
+.hbar{height:9px;background:var(--muted-surface);border-radius:999px;overflow:hidden;flex:1}
+.hbar i{display:block;height:100%;border-radius:999px}
+
+/* ── "Before" modal replica ──────────────────────────────── */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;z-index:5}
+.old-modal{background:#fff;border-radius:16px;padding:14px}
+.om-head{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.om-desc{font-size:12.5px;color:var(--text2);margin:8px 0}
+.om-label{font-size:12px;font-weight:700;margin-top:8px}
+.om-field{border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:13px;margin-top:4px;background:var(--muted-surface)}
+.om-area{min-height:70px}
+.om-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.old-result{background:#fff;border-radius:14px;padding:10px 12px;font-size:12.5px;border:2px solid #fca5a5}
+.dim{opacity:.35;filter:grayscale(.4)}
+
+/* ── Routines ────────────────────────────────────────────── */
+.check.lock{border-color:transparent;background:var(--muted-surface);color:var(--muted);font-size:11px}
+.check.off{border-style:dashed;color:var(--muted);background:transparent}
+.check.missed{border-color:#fca5a5;color:#f87171}
+.row.off{opacity:.55}
+.rt-del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 4px}
+.rt-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text2);margin:7px 2px 0}
+.lastnight{border-color:#fde68a;background:#fffdf5;margin-bottom:12px}
+.ln-item + .ln-item{border-top:1px solid #fde68a;margin-top:10px;padding-top:10px}
+.ln-title{font-weight:600;font-size:13.5px}
+.verified{color:var(--good);font-weight:600}
+.sheet-host:empty{display:none}
+.sheet-wrap{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.sheet{position:relative;background:#fff;border-radius:20px 20px 0 0;max-height:94%;overflow:auto;padding:14px 14px 18px;animation:sheetUp .22s ease}
+@keyframes sheetUp{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sheet-h b{font-size:15px}
+.tpl-group{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 2px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--border-strong);background:#fff;border-radius:12px;padding:8px 10px;margin-top:6px;cursor:pointer;font-size:12px;color:var(--text2)}
+.opt b{display:block;color:var(--text);font-size:13px}
+.opt.on{border-color:var(--accent);background:var(--accent-bg)}
+.sug{font-size:10.5px;font-weight:700;color:var(--accent);margin-left:6px}
+.days{display:flex;gap:5px;margin-top:7px}
+.day{width:34px;height:34px;border-radius:50%;border:1px solid var(--border-strong);background:#fff;font-weight:700;font-size:12px;cursor:pointer;color:var(--text)}
+.day.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.field-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--text2);flex-wrap:wrap}
+.sheet input[type=time],.sheet input[type=text]{border:1px solid var(--border-strong);border-radius:10px;padding:6px 9px;font:inherit;font-size:13px}
+.sheet input[type=text]{flex:1;min-width:0}
+.preview{margin-top:6px;border:1px dashed var(--border-strong);border-radius:12px;padding:4px 10px;background:var(--app-bg)}
+.err{color:#dc2626;font-size:12px;margin-top:8px}
+.err:empty{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e1e28;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}
+.seg button[data-sim]{font-size:12.5px}
+.reset-link{margin-left:auto;font-size:12px}
+
+/* ── Feedback ────────────────────────────────────────────── */
+.fb-open-btn{border:0;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer;display:flex;gap:7px;align-items:center;box-shadow:0 4px 14px rgba(99,102,241,.35);white-space:nowrap}
+.fb-open-btn .cnt{background:#fff;color:var(--accent);border-radius:999px;font-size:11px;padding:1px 7px}
+.fb-panel{position:fixed;top:0;right:0;bottom:0;width:min(410px,100vw);background:#fff;z-index:50;box-shadow:-12px 0 40px rgba(17,17,40,.18);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s ease;visibility:hidden}
+.fb-panel.open{transform:none;visibility:visible}
+.fb-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.fb-tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.fb-tabs button{flex:1;border:0;background:none;padding:7px;border-radius:9px;font-weight:600;color:var(--text2);cursor:pointer;font-size:13px}
+.fb-tabs button.on{background:var(--accent-bg);color:var(--accent)}
+.fb-body{flex:1;overflow:auto;padding:14px 16px}
+.fb-ctx{background:var(--muted-surface);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--text2)}
+.fb-target{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--text);background:#fff7ed;border-radius:8px;padding:6px 8px}
+.fb-body textarea{width:100%;min-height:130px;border:1px solid var(--border-strong);border-radius:12px;padding:9px 11px;font:inherit;font-size:13.5px;resize:vertical;margin-top:10px}
+.fb-count{font-size:11px;color:var(--muted);text-align:right;margin:2px 0 8px}
+.fb-msg{font-size:12.5px;margin-top:10px}
+.fb-msg.error{color:#dc2626}
+.fb-msg.ok{color:var(--good)}
+.fb-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.fb-item .meta{font-size:11.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fb-item .text{font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+.fb-item .ctx{font-size:11.5px;color:var(--text2);margin-top:5px}
+.fb-item .reply{margin-top:7px;font-size:12.5px;background:var(--good-bg);border-radius:8px;padding:6px 9px;color:#14532d;white-space:pre-wrap}
+.st{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+.st.new{background:var(--accent-bg);color:var(--accent)}
+.st.discussing{background:var(--warn-bg);color:var(--warn)}
+.st.fixed{background:var(--good-bg);color:var(--good)}
+.st.later,.st.wontfix{background:var(--muted-surface);color:var(--text2)}
+body.pointing,body.pointing *{cursor:crosshair !important}
+.fb-hover{outline:2px dashed var(--accent) !important;outline-offset:2px}
+.fb-picked{outline:2px solid #f59e0b !important;outline-offset:2px}
+.fb-pointbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:70;background:#1e1e28;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+
+@media (max-width: 980px){
+  .layout{grid-template-columns:1fr}
+  nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;border-right:0;border-bottom:1px solid var(--border)}
+  nav h4{display:none}
+  nav button{flex:0 0 auto}
+  nav button .lbl{display:none}
+  .scene.active{grid-template-columns:1fr}
+  .notes{position:static}
+  .device{height:720px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">GAMIF.AI</span>
+  <span class="sub">Reward engine v3 · UI walkthrough</span>
+  <span class="tag-mock">Clickable mockup · example users · numbers illustrative</span>
+  <button class="fb-open-btn" data-fb="open">💬 Feedback <span class="cnt hidden" id="fb-cnt"></span></button>
+</header>
+
+<div class="layout">
+  <nav id="nav"><h4>Walkthrough</h4></nav>
+  <main>
+
+  <div class="persona-bar">
+    <b style="font-size:13px">Example user:</b>
+    <div class="seg" id="persona-seg"></div>
+    <button class="btn sm" data-action="custom-open">✏️ Try your own activity</button>
+    <b style="font-size:13px;margin-left:8px">Time of day:</b>
+    <div class="seg" data-simseg></div>
+    <button class="link reset-link" data-action="reset-mockup" title="Removes routines you added in this browser">↺ Reset mockup</button>
+    <div class="persona-blurb" id="persona-blurb"></div>
+    <div class="custom-form hidden" id="custom-form">
+      <label class="field">Activity<input id="cf-name" value="Swimming" placeholder="e.g. Swimming, Sketching, Duolingo"></label>
+      <label class="field">Measured in
+        <select id="cf-unit">
+          <option value="time:min">minutes</option>
+          <option value="distance:km">km</option>
+          <option value="count:laps" selected>laps</option>
+          <option value="count:reps">reps</option>
+          <option value="count:pages">pages</option>
+          <option value="count:">something else…</option>
+        </select>
+      </label>
+      <label class="field hidden" id="cf-unit-other-wrap">Unit name<input id="cf-unit-other" placeholder="e.g. lessons, songs, sketches"></label>
+      <label class="field">Your usual amount<input id="cf-usual" type="number" min="1" step="any" value="20"></label>
+      <label class="field">Attribute
+        <select id="cf-attr"><option>Strength</option><option>Intelligence</option><option>Charisma</option></select>
+      </label>
+      <button class="btn primary sm" data-action="custom-apply">Show it</button>
+      <span class="muted" style="font-size:12px">Replaces the main growth goal of the selected example user.</span>
+      <span id="cf-error"></span>
+    </div>
+  </div>
+
+<!-- 1 -->
+<section class="scene" data-title="Before: one text box" data-stages="Parse,Formula">
+  <div class="device" data-render="before"></div>
+  <aside class="notes">
+    <div class="kicker">Step 1 · Today's app</div>
+    <h2>One text box, one guess, no conversation</h2>
+    <div data-note="before"></div>
+    <h4>Problems this walkthrough solves</h4>
+    <ul>
+      <li>A single submission: the AI can't ask about anything missing.</li>
+      <li>Missing details get generic guesses instead of the user's own usual.</li>
+      <li>Every goal is treated the same: routines, quitting and courage all get "minutes × rate".</li>
+      <li>No explanation of the score and no way to correct it.</li>
+      <li>No awareness of the user's history, health or circumstances.</li>
+    </ul>
+    <h4>Pipeline stages used today</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 2 -->
+<section class="scene" data-title="New home: Today screen" data-stages="Context,Formula">
+  <div class="device" data-render="today"></div>
+  <aside class="notes">
+    <div class="kicker">Step 2 · New home</div>
+    <h2>A "Today" screen built from the user's own goals</h2>
+    <ul>
+      <li><b>Routines:</b> the user's own daily habits, each with its own time, days and check-in style (next step). A small fixed reward plus a streak, with no stretch target, because steady repetition <i>is</i> the goal.</li>
+      <li><b>Growth goals:</b> each shows the user's usual amount (black line) and today's stretch zone (orange), in that activity's own unit.</li>
+      <li><b>Quitting:</b> rewards staying off it and resisting urges.</li>
+      <li><b>Courage:</b> the next step on the user's own ladder of uncomfortable things.</li>
+      <li><b>Coach chat (bottom bar):</b> type or speak anything else. The AI handles it in a conversation.</li>
+      <li><b>Mode switch</b> (top right) for sick days, travel, exams or anything custom.</li>
+    </ul>
+    <div class="rule">🧩 <b>Nothing here is hard-coded.</b> The sections, activities, units and targets all come from the user's goals and history. Switch the example user above, or try your own activity.</div>
+    <div class="try">👉 Tick routines to update today's total. <b>Log</b> on the first growth goal, <b>Slipped</b>, <b>I did it</b> and the mode button each open their own flow.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 2b: routines -->
+<section class="scene" data-title="Routines: your times, honest check-ins" data-stages="Context,Formula,Explain,Learn">
+  <div class="device" data-render="routines"></div>
+  <aside class="notes">
+    <div class="kicker">Step 3 · Daily routines</div>
+    <h2>Your own routines and times, checked off only when it's possible</h2>
+    <ul>
+      <li><b>Each routine picks how it's checked off:</b><br>
+        ✅ <b>Any time today</b>: drink water, meditate.<br>
+        ⏰ <b>By a set time</b>: wake up by 6:30. The tap time is recorded; a late tick earns half.<br>
+        🌅 <b>Confirm next morning</b>: in bed by 11, phone away, screen time.</li>
+      <li><b>Night routines can't be ticked early.</b> They stay 🔒 locked tonight. Next morning an <b>About last night</b> card asks how it went.</li>
+      <li><b>Honesty is never punished:</b> "Close" earns half, "No" still earns +1 XP and only shrinks the streak, and ✏️ lets you explain. A late work call pauses the streak instead of breaking it, so there's no reason to fake it.</li>
+      <li><b>Optional proof:</b> if phone or watch data is available (screen time, sleep tracking, first unlock), it answers for you and shows ✓ Verified.</li>
+      <li><b>Everyone's day is different:</b> any routine, any time, any days. A night owl sets "lights out by 12:30 am", an early riser "wake up by 5:45 am".</li>
+    </ul>
+    <div class="try">👉 Change the time of day: <span class="seg" data-simseg></span><br>At ☀️ 7:30 am you'll see "About last night". Tap a 🔒 routine, then <b>＋ Add a routine</b> to pick an example or write your own.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 3 -->
+<section class="scene" data-title="Missing amount: use your usual" data-stages="Parse,Context,AI assessment,Formula,Explain">
+  <div class="device" data-render="missing"></div>
+  <aside class="notes">
+    <div class="kicker">Step 3 · Chat logging</div>
+    <h2>Missing amount: filled in from the user's own history</h2>
+    <ol>
+      <li>The AI recognises the activity and its unit, and notices the amount is missing. It never converts units, for example reps into minutes.</li>
+      <li>It loads that activity's profile: the user's usual, best and recent logs.</li>
+      <li>If the user's amounts usually vary only a little, it <b>doesn't stop to ask</b>. It uses their usual and offers one-tap options around it (−25%, usual, +25%), plus <b>✏️ Other</b> for any value.</li>
+      <li>Fixed code calculates XP: <code>effort units × stretch × goal fit</code>, × 0.95 until the user confirms.</li>
+    </ol>
+    <div class="rule">🧩 Works with any unit: reps, minutes, km, pages, problems, laps, songs, and so on.</div>
+    <div class="try">👉 Tap the highest option to see the stretch bonus, or <b>✏️ Other…</b> to type any amount.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 4 -->
+<section class="scene" data-title="New activity: follow-up questions" data-stages="Parse,Ask,AI assessment,Formula,Explain,Learn">
+  <div class="device" data-render="newact"></div>
+  <aside class="notes">
+    <div class="kicker">Step 4 · Follow-up questions</div>
+    <h2>New activity: at most two questions, always with ✏️ Other</h2>
+    <ul>
+      <li>With no history to compare against, the coach <b>asks</b> instead of guessing.</li>
+      <li>Questions match the unit: <i>How long?</i>, <i>How far?</i> or <i>How many?</i>. The options are only suggestions.</li>
+      <li><b>✏️ Other…</b> is on every question. Enter any number (its unit is shown) or describe it in your own words, for example <i>"my arms were shaking by the end"</i>, and the AI interprets it.</li>
+      <li>Answers are saved to the new activity's profile, so the same question is never asked twice.</li>
+      <li>A first attempt earns ×1.5. <b>Skip</b> gives a cautious, unconfirmed score that can be corrected later.</li>
+    </ul>
+    <div class="try">👉 Use <b>✏️ Other…</b> to enter a duration like <b>20</b>, then describe how it felt in your own words.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 5 -->
+<section class="scene" data-title="One message, several activities" data-stages="Parse,Context,AI assessment,Limits,Formula,Explain">
+  <div class="device" data-render="multi"></div>
+  <aside class="notes">
+    <div class="kicker">Step 5 · Detailed logs</div>
+    <h2>One message, several activities</h2>
+    <ul>
+      <li>The AI splits the message into parts and keeps <b>every detail</b>: sets, reps, weight, distance, pace, duration.</li>
+      <li>Each part is compared with <b>its own</b> baseline, so one part can earn a stretch bonus while another counts as normal.</li>
+      <li>A part that matches a <b>routine</b> ticks the routine instead of being counted twice.</li>
+      <li>No double counting: a session is scored by its parts, not again as a whole.</li>
+    </ul>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 6 -->
+<section class="scene" data-title="Unlikely number: confirm first" data-stages="Parse,Context,AI assessment,Limits,Explain">
+  <div class="device" data-render="implaus"></div>
+  <aside class="notes">
+    <div class="kicker">Step 6 · Plausibility check</div>
+    <h2>Unlikely numbers are confirmed, never accused</h2>
+    <ul>
+      <li>Each log is checked against the user's <b>own history</b> and <b>human limits</b> for that activity.</li>
+      <li>The tone is curious, not suspicious. Typos are the most common cause.</li>
+      <li>If the user confirms, the reward is <b>held, not denied</b>: they get their stretch limit now and the rest after verification.</li>
+      <li>Optional proof from <b>connected apps</b> (fitness trackers, screen time, GitHub, e-readers) unlocks full value.</li>
+    </ul>
+    <div class="try">👉 Try each option. <b>✏️ Other…</b> lets you enter the correct amount.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 7 -->
+<section class="scene" data-title="Courage goals (fear-based)" data-stages="Parse,Ask,AI assessment,Formula,Explain,Learn">
+  <div class="device" data-render="courage"></div>
+  <aside class="notes">
+    <div class="kicker">Step 7 · Courage goals</div>
+    <h2>When the challenge is fear, measure discomfort</h2>
+    <ul>
+      <li>Something one person does without thinking can be the hardest thing all week for someone else. Minutes don't capture that.</li>
+      <li>The coach asks <b>one</b> question: how anxious the user felt. A slider takes a second.</li>
+      <li>Each user builds <b>their own ladder</b> from situations they find scary. As a step stops being scary, its reward falls and the next step is suggested.</li>
+      <li>This is the "slightly harder than you can do" rule applied to social and emotional growth.</li>
+    </ul>
+    <div class="try">👉 Move the slider to see the reward change.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 8 -->
+<section class="scene" data-title="Quit goals: honest slips" data-stages="Formula,Explain,Learn">
+  <div class="device" data-render="quit"></div>
+  <aside class="notes">
+    <div class="kicker">Step 8 · Quit goals</div>
+    <h2>Reward staying off it, and make honesty pay</h2>
+    <ul>
+      <li>For a quit goal, the effort is <b>not doing</b> something. Clean days and resisted urges both earn rewards.</li>
+      <li>A slip <b>reduces</b> the streak (×0.65) instead of resetting it, so one bad day doesn't wipe out weeks.</li>
+      <li>Logging a slip earns a small reward. If honesty were punished, people would stop logging.</li>
+      <li>Trigger options come from the user's own past slips, and <b>✏️ Other…</b> accepts any trigger in their own words.</li>
+    </ul>
+    <div class="try">👉 Tap <b>Slipped</b>, then pick a trigger or type your own.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 9 -->
+<section class="scene" data-title="Life mode: sick, travel, custom" data-stages="Context,Limits,Formula,Explain">
+  <div class="device" data-render="modes"></div>
+  <aside class="notes">
+    <div class="kicker">Step 9 · Life events</div>
+    <h2>Modes for real life, including your own</h2>
+    <ul>
+      <li>One tap tells the app why today is different. Each mode changes the rules for a set number of days.</li>
+      <li><b>Sick:</b> streaks pause, gentle activity ×1.5, rest days earn XP. <b>Travelling:</b> routines become optional. <b>Exam week:</b> Intelligence counts more and other goals relax.</li>
+      <li><b>✏️ Other…</b> creates a custom mode such as "wedding week", "new baby" or "night shifts". The AI suggests rules and the user adjusts them.</li>
+      <li>Modes expire automatically. Coming back after a break earns a <b>comeback bonus</b> instead of being measured against an old best.</li>
+    </ul>
+    <div class="try">👉 Switch modes, or type a custom one.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 10 -->
+<section class="scene" data-title="Why this score? Feedback & challenge" data-stages="Explain,Learn">
+  <div class="device" data-render="why"></div>
+  <aside class="notes">
+    <div class="kicker">Step 10 · Transparency</div>
+    <h2>Every score is explained and can be corrected</h2>
+    <ul>
+      <li><b>What I understood</b> shows the AI's reading of the log, so a misunderstanding is easy to spot.</li>
+      <li><b>How XP was calculated</b> shows each multiplier. Fixed code produces the number, not the AI.</li>
+      <li><b>Easier / about right / harder</b>, or ✏️ in your own words. Each answer adjusts the user's scale for that activity a little, within limits.</li>
+      <li><b>Challenge:</b> explain what the AI missed and it re-checks once. Challenges are limited per week.</li>
+    </ul>
+    <div class="try">👉 Give feedback (try ✏️ Other), then <b>Challenge this score</b> with a note and tap <b>Re-check</b>.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 11 -->
+<section class="scene" data-title="Activity profile: usual & next step" data-stages="Context,Learn">
+  <div class="device" data-render="profile"></div>
+  <aside class="notes">
+    <div class="kicker">Step 11 · Activity profile</div>
+    <h2>Every activity gets a profile that the AI reads</h2>
+    <ul>
+      <li>This is the AI's memory for that activity: the user's <b>usual</b>, <b>best</b>, <b>trend</b>, and everything they've told it.</li>
+      <li>The AI reads this summary plus a few relevant recent logs, not 50 raw logs, so it stays fast, cheap and consistent.</li>
+      <li>The <b>usual rises</b> as the user improves, so the stretch zone moves with them.</li>
+      <li>When more volume stops being a challenge, it suggests a <b>harder variation</b>, which also earns a first-attempt bonus.</li>
+    </ul>
+    <div class="rule">🧩 The same profile layout works for every activity and unit. Switch the example user to compare.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 12 -->
+<section class="scene" data-title="Safety: overtraining & harmful habits" data-stages="Context,Limits,Explain">
+  <div class="device" data-render="safety"></div>
+  <aside class="notes">
+    <div class="kicker">Step 12 · Safety limits</div>
+    <h2>Pushing harder must not mean getting hurt</h2>
+    <ul>
+      <li>Rewarding stretch creates a risk of overdoing it. The coach watches for <b>too many intense days</b>, <b>no rest</b> and <b>extreme amounts</b>.</li>
+      <li>Once a safe limit is passed, the extra effort earns no bonus. <b>Rest is rewarded</b> instead.</li>
+      <li>Harmful "achievements" such as fasting, sleep deprivation or overwork are <b>never rewarded</b>. The useful part of the log still counts.</li>
+      <li>Warnings are gentle and give choices. They don't scold.</li>
+    </ul>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 13 -->
+<section class="scene" data-title="Weekly review" data-stages="Context,Explain,Learn">
+  <div class="device" data-render="review"></div>
+  <aside class="notes">
+    <div class="kicker">Step 13 · Weekly review</div>
+    <h2>The coach steps back and plans the next week</h2>
+    <ul>
+      <li>A short AI summary: wins, gaps and patterns.</li>
+      <li><b>Attribute balance</b> compared with the user's goals. A neglected attribute earns a small bonus next week.</li>
+      <li>Shows <b>where the usual moved up</b>, so progress is visible.</li>
+      <li>A suggested <b>plan for next week</b>, aimed at the stretch zone. The user can accept, remove or <b>＋ add their own</b> items, which become planned tasks (×1.2).</li>
+      <li>The greyed card shows where the <b>monthly pledge</b> (problem 2, on hold) would fit.</li>
+    </ul>
+    <div class="try">👉 Toggle plan items and use <b>＋ Add your own</b>.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+<!-- 14 -->
+<section class="scene" data-title="Goal setup: any goal, any type" data-stages="Parse,Ask,Learn">
+  <div class="device" data-render="goal"></div>
+  <aside class="notes">
+    <div class="kicker">Step 14 · Goal setup</div>
+    <h2>Any goal in your own words, with setup questions to match</h2>
+    <ul>
+      <li>The user types <b>any goal</b>. The AI suggests a type (Grow, Routine, Quit or Courage) and the user confirms or changes it with one tap.</li>
+      <li>The setup questions are <b>generated from the goal</b>, so a reading goal and a swimming goal get different options.</li>
+      <li>Every question has <b>✏️ Other…</b> for answers that don't fit the options.</li>
+      <li>This replaces the one-time setup questionnaire. Calibration then keeps improving through follow-ups, feedback and history.</li>
+    </ul>
+    <div class="try">👉 Type your own goal (for example "stop biting my nails" or "practise piano daily") and tap <b>Suggest type</b>, or tap an example.</div>
+    <h4>Pipeline stages</h4><div class="pipeline"></div>
+    <div class="pager"></div>
+  </aside>
+</section>
+
+  </main>
+</div>
+
+<aside class="fb-panel" id="fb-panel" role="dialog" aria-label="Feedback">
+  <div class="fb-head"><b style="font-size:15px">💬 Feedback</b><span class="muted" style="font-size:12px">saved for review</span><button class="btn sm soft" style="margin-left:auto" data-fb="close" aria-label="Close">✕</button></div>
+  <div class="fb-tabs"><button class="on" data-fb="tab" data-tab="give">Give feedback</button><button data-fb="tab" data-tab="list">Your feedback <span id="fb-list-cnt"></span></button></div>
+  <div class="fb-body" id="fb-give">
+    <div class="fb-ctx">
+      <div id="fb-where"></div>
+      <div class="fb-target hidden" id="fb-target"><span>🎯</span><span id="fb-target-text" style="flex:1"></span><button class="link" data-fb="untarget" aria-label="Remove">✕</button></div>
+    </div>
+    <div class="btns"><button class="btn sm" data-fb="point">🎯 Point at something on the page</button></div>
+    <div class="qlabel">What kind of feedback?</div>
+    <div class="chips" id="fb-types"></div>
+    <textarea id="fb-text" maxlength="4000" placeholder="What did you notice? What would you change? Real examples from your day help a lot."></textarea>
+    <div class="fb-count"><span id="fb-len">0</span>/4000</div>
+    <button class="btn primary" style="width:100%" data-fb="send">Send feedback</button>
+    <div class="fb-msg" id="fb-msg"></div>
+  </div>
+  <div class="fb-body hidden" id="fb-list"></div>
+</aside>
+<div class="fb-pointbar hidden" id="fb-pointbar">🎯 Click the part of the page you mean · <b>Esc</b> to cancel</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// ── Helpers ────────────────────────────────────────────────────────────────
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = v => Math.round(v * 100) / 100;
+const rnd1 = v => Math.round(v * 10) / 10;
+const roundStep = (v, st) => Math.max(st, r2(Math.round(v / st) * st));
+const num = n => Number.isInteger(n) ? String(n) : String(rnd1(n));
+const unitWord = a => (a.unit.kind === 'time' ? 'min' : a.unit.label);
+function fmt(a, n) {
+  if (a.unit.kind === 'time' && n >= 60 && n % 30 === 0) return `${num(n / 60)} h`;
+  return `${num(n)} ${unitWord(a)}`;
+}
+const dispRound = (a, v) => (a.unit.kind === 'distance' ? rnd1(v) : Math.round(v));
+const stretchLo = a => dispRound(a, a.usual * 1.1);
+const stretchHi = a => dispRound(a, a.usual * 1.3);
+const ATTR_CLS = { Strength: 'str', Intelligence: 'int', Charisma: 'cha' };
+const ATTR_COLOR = { Strength: 'var(--str)', Intelligence: 'var(--int)', Charisma: 'var(--cha)' };
+const attrBadge = a => `<span class="badge ${ATTR_CLS[a]}">${a}</span>`;
+const icoCls = a => (ATTR_CLS[a] === 'str' ? '' : ATTR_CLS[a]);
+function amountLabel(a) {
+  if (a.unit.kind === 'time') return 'How long was it?';
+  if (a.unit.kind === 'distance') return 'How far did you go?';
+  return `How many ${esc(a.unit.label)}?`;
+}
+
+// Stretch-zone multiplier: below usual 0.9×, at usual 1.0×, +10–30% → 1.2–1.4×, capped at 1.4×
+function stretchFor(ratio) {
+  const pct = (ratio - 1) * 100;
+  if (pct < -5) return { m: 0.9, label: 'Below your usual · keeps the habit alive', cls: '' };
+  if (pct <= 5) return { m: 1.0, label: 'At your usual', cls: 'good' };
+  if (pct < 10) return { m: 1.1, label: `+${Math.round(pct)}% vs your usual`, cls: 'good' };
+  if (pct <= 30) return { m: r2(1.2 + (pct - 10) / 20 * 0.2), label: `🔥 Stretch zone · +${Math.round(pct)}%`, cls: 'stretch' };
+  return { m: 1.4, label: `🔥 Big stretch · +${Math.round(pct)}% (bonus capped)`, cls: 'stretch' };
+}
+function score(a, amount, confirmed) {
+  const units = r2(amount * a.effort);
+  const s = stretchFor(amount / a.usual);
+  const conf = confirmed ? 1 : 0.95;
+  return { units, s, conf, xp: Math.floor(units * s.m * conf + 1e-9) };
+}
+
+// ── Example users (all screens are generated from this data) ──────────────
+const PERSONAS = {
+  puneet: {
+    name: 'Puneet', avatar: '🧑‍💻', level: 14, shards: '1,240',
+    blurb: 'Software engineer · goals: build upper-body strength, read more, be more confident at work, quit junk food',
+    before: {
+      text: 'Did 100 pushups today 💪',
+      result: 'Workout session (light) · <b>~3 min guessed</b> → <b class="bad">1 XP · 2.04 💎</b>',
+      problem: '100 pushups → <b>1 XP</b>. Strength is only priced by time, so the AI guessed about 3 minutes.',
+    },
+    routines: [
+      { name: 'Meditate 10 min', icon: '🧘', attr: 'Intelligence', streak: 12, xp: 4, check: 'anytime', doneAt: '07:05' },
+      { name: 'Drink 2 L water', icon: '💧', attr: 'Strength', streak: 20, xp: 3, check: 'anytime', doneAt: '19:40' },
+      { name: 'Journal before 10:30 pm', icon: '📓', attr: 'Charisma', streak: 0, xp: 4, check: 'by', time: '22:30', reminder: true, remindAt: '22:00' },
+      { name: 'In bed by 11:00 pm', icon: '😴', attr: 'Strength', streak: 4, xp: 5, check: 'morning', time: '23:00', reminder: true, remindAt: '22:30', verify: true, phone: '22:52', ask: 'Were you in bed by {time}?' },
+    ],
+    growth: [
+      {
+        name: 'Pushups', icon: '💪', attr: 'Strength', unit: { kind: 'count', label: 'reps', step: 5 }, effort: 0.25,
+        usual: 80, best: 100, history: [60, 70, 80, 75, 90, 80, 100, 85, 80, 70, 90, 80], trend: '↑ 12%',
+        goal: 'Build upper-body strength', logText: 'did pushups', logAmount: n => `did ${n} pushups today`,
+        facts: [['Max in one set', '45 (you told me on 3 Oct)'], ['Usually done in', '4 sets'], ['Best time of day', 'Mornings']],
+        nextStep: { text: "You've done 90+ four times this month. More reps will soon stop counting as a stretch. Ready for a harder variation?", action: 'Try decline pushups 3×15 ✨' },
+        challengeHint: 'e.g. they were decline pushups with a 10 kg vest',
+      },
+      { name: 'Reading', icon: '📖', attr: 'Intelligence', unit: { kind: 'time', label: 'min', step: 5 }, effort: 0.5, usual: 30, best: 60 },
+    ],
+    quit: { name: 'No junk food', icon: '🍔', streak: 12, best: 21, triggers: ['😫 Stress', '🎉 Social plans', '🥱 Boredom', '🌙 Late night'] },
+    courage: {
+      logText: "Finally called the dentist to book my appointment. I'd been avoiding it for weeks 😅", entry: 'Avoided phone call', icon: '📞',
+      ladder: [["Phone call I've been avoiding", 'today'], ['Ask a question in a team meeting', 'next'], ['Start a conversation with a stranger', ''], ['Give a 3-minute talk', '']],
+    },
+    newActivity: { text: 'went bouldering for the first time with friends!', name: 'Bouldering', icon: '🧗', attr: 'Strength', unit: { kind: 'time', label: 'min', step: 15 }, options: [30, 60, 90], rate: { easy: 0.3, ok: 0.45, hard: 0.6, max: 0.75 } },
+    multi: {
+      text: 'Gym: 5x5 squats at 80 kg, 3x10 pull-ups, then a 20 min run',
+      parts: [
+        { icon: '🏋️', name: 'Squats 5×5 @ 80 kg', badge: ['good', 'At your usual'], xp: 18 },
+        { icon: '🤸', name: 'Pull-ups 3×10', badge: ['stretch', '🔥 +25% vs 3×8 · ×1.35'], xp: 16 },
+        { icon: '🏃', name: 'Run 20 min · 6:05/km', badge: ['', 'Slightly faster than usual (6:10)'], xp: 14 },
+      ],
+      note: 'Each exercise is scored separately; the "gym session" itself isn\'t counted again. Weight and pace count as well as volume.',
+    },
+    safety: 'another intense gym session today 🔥',
+    review: {
+      xp: 412, stretches: 4, routines: '86%', quit: '7/7', balance: [52, 35, 13], neglected: 'Charisma',
+      summary: 'Strong Strength week: you beat your pushup usual twice and ran your fastest 5 km. Charisma slipped to one activity, and sleep by 11 held only 3/7 nights.',
+      moved: [['Pushups', '75 → 80 reps'], ['Reading', '28 → 30 min']],
+      plan: ['📖 Read 33 min ×3', '🦁 Ask a question in a meeting', '😴 Phone off at 10:30 pm'],
+    },
+    goals: { grow: 'I want to build upper-body strength', routine: 'I want to meditate every day', quit: 'I want to stop eating junk food', courage: 'I want to feel confident speaking at work' },
+  },
+
+  priya: {
+    name: 'Priya', avatar: '👩‍🎓', level: 6, shards: '310',
+    blurb: 'Engineering student · goals: run a 5K, get placement-ready, speak up in class, stop doomscrolling',
+    before: {
+      text: 'Asked my professor a doubt after class today, I was so nervous',
+      result: 'Conversation (acquaintance) · flat rate → <b class="bad">4 XP</b> · how nervous you were is ignored',
+      problem: 'Courage counts for nothing: a scary first conversation pays the same flat rate as chatting with a friend. <i>(illustrative)</i>',
+    },
+    routines: [
+      { name: 'Wake up by 6:30 am', icon: '⏰', attr: 'Strength', streak: 9, xp: 4, check: 'by', time: '06:30', days: [0, 1, 2, 3, 4], doneAt: '06:12', verify: true },
+      { name: 'Revise flashcards 15 min', icon: '🗂️', attr: 'Intelligence', streak: 14, xp: 4, check: 'anytime', doneAt: '07:20' },
+      { name: 'Call family', icon: '📞', attr: 'Charisma', streak: 3, xp: 4, check: 'anytime' },
+      { name: 'Phone away by 11:30 pm', icon: '📵', attr: 'Strength', streak: 6, xp: 5, check: 'morning', time: '23:30', verify: true, phone: '23:41', ask: 'Was your phone away by {time}?' },
+    ],
+    growth: [
+      {
+        name: 'Running', icon: '🏃‍♀️', attr: 'Strength', unit: { kind: 'distance', label: 'km', step: 0.5 }, effort: 7,
+        usual: 3, best: 5, history: [2, 2.5, 3, 3, 2.5, 3.5, 3, 4, 3, 3, 5, 3], trend: '↑ 20%',
+        goal: 'Run a 5K without stopping', logText: 'went for a run', logAmount: n => `ran ${n} km today`,
+        facts: [['Longest run', '5 km (last Sunday)'], ['Usual pace', '6:40 / km'], ['Best time of day', 'Early morning']],
+        nextStep: { text: "You've run 3+ km on most days this month. Ready to add some speed?", action: 'Try 4 × 400 m intervals ✨' },
+        challengeHint: 'e.g. it was a hilly route in the heat',
+      },
+      { name: 'Practice problems', icon: '🧩', attr: 'Intelligence', unit: { kind: 'count', label: 'problems', step: 1 }, effort: 2.5, usual: 8, best: 12 },
+    ],
+    quit: { name: 'No doomscrolling', icon: '📱', streak: 5, best: 9, triggers: ['😫 Exam stress', '🥱 Boredom', '🌙 Before sleep', '🛏️ Right after waking'] },
+    courage: {
+      logText: 'Asked my professor a doubt after class today, I was really nervous 😬', entry: 'Asked a professor a doubt', icon: '🙋‍♀️',
+      ladder: [['Answer a question in class', 'done'], ['Ask a professor a doubt after class', 'today'], ['Speak at a club meeting', 'next'], ['Present in front of the batch', '']],
+    },
+    newActivity: { text: 'tried a salsa dance class for the first time 💃', name: 'Salsa class', icon: '💃', attr: 'Strength', unit: { kind: 'time', label: 'min', step: 15 }, options: [45, 60, 90], rate: { easy: 0.25, ok: 0.4, hard: 0.55, max: 0.7 } },
+    multi: {
+      text: 'Studied DSA for 2 hours, ran 3 km and called grandma',
+      parts: [
+        { icon: '📚', name: 'Study session · 2 h', badge: ['good', 'At your usual'], xp: 36 },
+        { icon: '🏃‍♀️', name: 'Run · 3 km', badge: ['good', 'At your usual'], xp: 21 },
+        { icon: '📞', name: 'Called grandma · 20 min', badge: ['good', '✓ Ticked routine: Call family'], xp: 4 },
+      ],
+      note: 'Each part is scored on its own. The call matched your "Call family" routine, so it ticked the routine instead of being counted twice.',
+    },
+    safety: 'another hard run today, 8th day in a row 🔥',
+    review: {
+      xp: 356, stretches: 3, routines: '79%', quit: '5/7', balance: [28, 60, 12], neglected: 'Charisma',
+      summary: 'Great problem-solving week: you beat your usual twice. Running held steady at 3 km. Doomscrolling slipped twice, both late at night.',
+      moved: [['Practice problems', '7 → 8 problems'], ['Running', '2.8 → 3 km']],
+      plan: ['🏃‍♀️ Run 3.5 km ×2', '🙋‍♀️ Speak once at the coding club', '📵 Phone in another room after 11 pm'],
+    },
+    goals: { grow: 'I want to run a 5K without stopping', routine: 'I want to wake up by 6:30 every day', quit: 'I want to stop doomscrolling', courage: 'I want to speak up in class' },
+  },
+
+  arjun: {
+    name: 'Arjun', avatar: '👨‍👧', level: 9, shards: '780',
+    blurb: 'Designer & dad · goals: quit smoking, get fit by cycling to work, learn guitar, be present with family',
+    before: {
+      text: '9 days without a cigarette!',
+      result: 'Not recognised as an activity → <b class="bad">0 XP</b> · quitting isn\'t supported',
+      problem: 'Quitting earns nothing: the current app only rewards things you <i>do</i>, not things you resist. <i>(illustrative)</i>',
+    },
+    routines: [
+      { name: 'Bedtime story for the kids', icon: '📚', attr: 'Charisma', streak: 18, xp: 5, check: 'by', time: '21:00', doneAt: '20:20' },
+      { name: '10 min stretching', icon: '🤸', attr: 'Strength', streak: 7, xp: 4, check: 'anytime', days: [0, 2, 4] },
+      { name: 'No phone at dinner', icon: '🍽️', attr: 'Charisma', streak: 11, xp: 4, check: 'anytime', doneAt: '20:15' },
+      { name: 'Plan tomorrow by 10:00 pm', icon: '🗓️', attr: 'Intelligence', streak: 2, xp: 3, check: 'by', time: '22:00' },
+      { name: 'Lights out by 12:30 am', icon: '🌙', attr: 'Strength', streak: 3, xp: 5, check: 'morning', time: '00:30', ask: 'Were the lights out by {time}?' },
+    ],
+    growth: [
+      {
+        name: 'Cycling', icon: '🚴', attr: 'Strength', unit: { kind: 'distance', label: 'km', step: 1 }, effort: 2.5,
+        usual: 12, best: 20, history: [8, 10, 12, 10, 12, 14, 12, 15, 12, 11, 13, 12], trend: '↑ 18%',
+        goal: 'Get fit by cycling to work', logText: 'cycled to work', logAmount: n => `cycled ${n} km today`,
+        facts: [['Commute', '12 km each way'], ['Usual speed', '18 km/h'], ['Rides per week', '3']],
+        nextStep: { text: 'Your commute is getting easy. Ready to take the long route home once a week?', action: 'Try the 20 km lake loop ✨' },
+        challengeHint: 'e.g. I was riding into a strong headwind',
+      },
+      { name: 'Guitar practice', icon: '🎸', attr: 'Intelligence', unit: { kind: 'time', label: 'min', step: 5 }, effort: 0.45, usual: 25, best: 45 },
+    ],
+    quit: { name: 'No smoking', icon: '🚭', streak: 9, best: 9, triggers: ['☕ With coffee', '😫 Work stress', '🍻 With friends', '🚗 Commute'] },
+    courage: {
+      logText: 'Played a full song for my friends at dinner tonight, my hands were shaking 🎸', entry: 'Played for friends', icon: '🎸',
+      ladder: [['Play a song for my family', 'done'], ['Play for friends at a get-together', 'today'], ['Play at an open mic', 'next']],
+    },
+    newActivity: { text: 'tried a pottery class for the first time', name: 'Pottery class', icon: '🏺', attr: 'Intelligence', unit: { kind: 'time', label: 'min', step: 15 }, options: [60, 90, 120], rate: { easy: 0.2, ok: 0.3, hard: 0.4, max: 0.5 } },
+    multi: {
+      text: 'Cycled 15 km to work, practised guitar for 40 min, read the kids a bedtime story',
+      parts: [
+        { icon: '🚴', name: 'Cycling · 15 km', badge: ['stretch', '🔥 +25% vs 12 km · ×1.35'], xp: 50 },
+        { icon: '🎸', name: 'Guitar · 40 min', badge: ['stretch', '🔥 +60% · ×1.4 (capped)'], xp: 25 },
+        { icon: '📚', name: 'Bedtime story', badge: ['good', '✓ Ticked routine'], xp: 5 },
+      ],
+      note: 'The ride beat your usual and guitar went well past it (bonus capped at ×1.4). The bedtime story ticked your routine instead of being counted twice.',
+    },
+    safety: 'long hard ride again today, 7 days straight 🔥',
+    review: {
+      xp: 389, stretches: 3, routines: '82%', quit: '7/7', balance: [50, 24, 26], neglected: 'Intelligence',
+      summary: '9 days smoke-free, your longest ever 🎉 You rode to work three times and took the long route once. Guitar practice dipped midweek.',
+      moved: [['Cycling', '10 → 12 km'], ['Guitar practice', '20 → 25 min']],
+      plan: ['🚴 Ride to work ×3', '🎸 Practise 30 min ×4', '☕ Swap the coffee-break cigarette for a walk'],
+    },
+    goals: { grow: 'I want to get fit by cycling to work', routine: 'I want to read my kids a bedtime story every night', quit: 'I want to quit smoking', courage: 'I want to play guitar in front of people' },
+  },
+};
+
+// Build a persona around the user's own activity (replaces the main growth goal)
+function makeCustom(base, { name, kind, label, usual, attr }) {
+  const step = kind === 'time' ? 5 : kind === 'distance' ? 0.5 : (usual >= 40 ? 5 : 1);
+  const act = { name, icon: '⭐', attr, unit: { kind, label: kind === 'time' ? 'min' : label, step }, effort: 20 / usual, usual };
+  act.best = Math.max(roundStep(usual * 1.25, step), usual + step);
+  act.history = [0.75, 0.85, 1, 0.95, 1.1, 1, 1.25, 1.05, 1, 0.9, 1.1, 1].map(f => roundStep(usual * f, step));
+  act.trend = '↑ 10%';
+  act.goal = `Get better at ${name.toLowerCase()}`;
+  act.logText = `did some ${name.toLowerCase()}`;
+  act.logAmount = n => (kind === 'count' ? `${name}: ${fmt(act, n)} today` : `did ${fmt(act, n)} of ${name.toLowerCase()} today`);
+  act.facts = [['Logs so far', '12'], ['Your usual', fmt(act, usual)], ['Effort per unit', `≈ ${num(r2(act.effort))} units (estimated by the AI)`]];
+  act.nextStep = { text: `You're reaching your stretch zone more often. Ready for a harder version of ${name.toLowerCase()}?`, action: 'Suggest a harder variation ✨' };
+  act.challengeHint = 'e.g. conditions made it harder than usual';
+  return {
+    ...base, name: 'You', avatar: '⭐',
+    blurb: `Your own activity "${name}", measured in ${act.unit.label}, usual ${fmt(act, usual)}. Other goals are borrowed from ${base.name}.`,
+    growth: [act, ...base.growth.slice(1)],
+    routines: [...base.routines.filter(r => !r.custom).map(r => ({ ...r })), ...savedRoutinesFor('custom')],
+    goals: { ...base.goals, grow: `I want to get better at ${name.toLowerCase()}` },
+    review: { ...base.review, moved: [[name, `${fmt(act, roundStep(usual * 0.9, step))} → ${fmt(act, usual)}`], ...base.review.moved.slice(1)] },
+  };
+}
+
+let personaKey = 'puneet';
+let lastBaseKey = 'puneet';
+let custom = null;
+const P = () => (personaKey === 'custom' ? custom : PERSONAS[personaKey]);
+
+// ── Shared UI builders ────────────────────────────────────────────────────
+const tabs = (on, list = ['Today', 'Profile', 'Shop', 'Inventory']) =>
+  `<div class="tabs">${list.map(t => `<span class="${t === on ? 'on' : ''}">${t}</span>`).join('')}</div>`;
+const headMain = (p, on, leftPill) =>
+  `<div class="app-head"><span class="logo">GAMIF.AI</span><div class="head-right">${leftPill || `<span class="pill lv">Lv ${p.level}</span>`}<span class="pill">${esc(p.shards)} 💎</span></div></div>${tabs(on)}`;
+const chatHead = (title = 'Coach', right = '<span class="pill">Today</span>') =>
+  `<div class="app-head"><span class="back">←</span><b>${title}</b><div class="head-right">${right}</div></div>`;
+const COMPOSER = '<div class="composer"><div class="input">Tell your coach what you did…</div><div class="icon-btn">🎤</div><div class="icon-btn primary">➤</div></div>';
+
+// A question with suggested options + an "Other" option that accepts any value
+function q(key, label, options, { type = 'number', unit = '', placeholder = '', multi = false, selected = [] } = {}) {
+  const other = multi ? '＋ Add your own' : '✏️ Other…';
+  return `<div class="q" data-q="${key}"${multi ? ' data-multi' : ''}${unit ? ` data-unit="${esc(unit)}"` : ''}>` +
+    (label ? `<div class="qlabel">${label}</div>` : '') +
+    `<div class="chips">${options.map(o => `<button class="chip${selected.includes(o.val) ? ' on' : ''}" data-val="${esc(o.val)}">${esc(o.label)}</button>`).join('')}` +
+    `<button class="chip other" data-other>${other}</button></div>` +
+    `<div class="inline-input hidden"><input type="${type}"${type === 'number' ? ' min="0" step="any"' : ''} placeholder="${esc(placeholder)}">` +
+    `${unit ? `<span class="unit">${esc(unit)}</span>` : ''}<button class="btn sm primary" data-save>Save</button></div></div>`;
+}
+const rewardCard = (a, amt, r, src) =>
+  `<div class="reward fade-in"><div class="top"><span class="ico ${icoCls(a.attr)}">${a.icon}</span>` +
+  `<div><div class="name">${esc(a.name)} · ${esc(fmt(a, amt))}</div><div class="meta">${a.attr} · ${src}</div></div>` +
+  `<div class="xp"><b>${r.xp} XP</b><small>≈ ${r.xp * 2} 💎</small></div></div>` +
+  `<div class="badges"><span class="badge ${r.s.cls}">${r.s.label}</span></div></div>`;
+
+const ANSWERS = {};        // question key → handler(value, label, isCustom)
+const SCENE_ACTIONS = {};  // data-action → handler(el), re-registered on each render
+const AFTER = [];          // post-render hooks
+const RENDER = {};
+const NOTES = { before: p => `<div class="problem">${p.before.problem}</div>` };
+
+// ── Routines: personal times, honest check-ins ────────────────────────────
+// Each routine chooses how it is checked off:
+//   anytime: tick whenever it's done today
+//   by:      tick before a personal deadline (tap time is recorded; late = half XP)
+//   morning: things that happen at night/while asleep: locked tonight, confirmed next morning
+const SIM = {
+  morning: { clock: '07:30', label: '☀️ 7:30 am' },
+  evening: { clock: '20:30', label: '🌆 8:30 pm' },
+  night: { clock: '23:45', label: '🌙 11:45 pm' },
+};
+let simKey = 'evening';
+const clockNow = () => SIM[simKey].clock;
+const TODAY = 3;      // the mockup's "today" is Thursday (Mon = 0)
+const YESTERDAY = 2;
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const CHECK_TYPES = {
+  anytime: { icon: '✅', title: 'Any time today', desc: 'Tick it as soon as it\'s done.' },
+  by: { icon: '⏰', title: 'By a set time', desc: 'Tick it before your time. The tap time is recorded; a late tick earns half.' },
+  morning: { icon: '🌅', title: 'Confirm next morning', desc: 'For things that happen at night or while you sleep. It stays locked tonight; tomorrow morning you\'ll be asked how it went.' },
+};
+const ROUTINE_TEMPLATES = [
+  ['😴 Sleep & wake', [
+    { name: 'In bed by {time}', icon: '😴', check: 'morning', time: '23:00', attr: 'Strength', verify: true, ask: 'Were you in bed by {time}?' },
+    { name: 'Wake up by {time}', icon: '⏰', check: 'by', time: '06:30', attr: 'Strength', verify: true },
+    { name: 'No phone in bed', icon: '📵', check: 'morning', attr: 'Strength', verify: true, ask: 'Did you keep your phone out of bed?' },
+    { name: '7+ hours of sleep', icon: '🛌', check: 'morning', attr: 'Strength', verify: true, ask: 'Did you get 7+ hours of sleep?' },
+  ]],
+  ['💪 Body', [
+    { name: 'Drink 2 L water', icon: '💧', check: 'anytime', attr: 'Strength' },
+    { name: 'Walk 8,000 steps', icon: '🚶', check: 'anytime', attr: 'Strength', verify: true },
+    { name: 'Stretch 10 min', icon: '🤸', check: 'anytime', attr: 'Strength' },
+    { name: 'Take vitamins by {time}', icon: '💊', check: 'by', time: '10:00', attr: 'Strength' },
+  ]],
+  ['🧠 Mind', [
+    { name: 'Meditate 10 min', icon: '🧘', check: 'anytime', attr: 'Intelligence' },
+    { name: 'Read 10 pages', icon: '📖', check: 'anytime', attr: 'Intelligence' },
+    { name: 'Journal before {time}', icon: '📓', check: 'by', time: '22:30', attr: 'Intelligence' },
+    { name: 'Plan tomorrow by {time}', icon: '🗓️', check: 'by', time: '22:00', attr: 'Intelligence' },
+  ]],
+  ['🤝 People', [
+    { name: 'Call family', icon: '📞', check: 'anytime', attr: 'Charisma' },
+    { name: 'Message a friend', icon: '💬', check: 'anytime', attr: 'Charisma' },
+    { name: 'Dinner without phone', icon: '🍽️', check: 'anytime', attr: 'Charisma' },
+  ]],
+  ['📱 Screen time', [
+    { name: 'Screen time under 2 h', icon: '📱', check: 'morning', attr: 'Intelligence', verify: true, ask: 'Was your screen time under 2 hours yesterday?' },
+    { name: 'No phone for the first hour', icon: '🌄', check: 'anytime', attr: 'Intelligence', verify: true },
+  ]],
+];
+
+function fmtTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`;
+}
+// Minutes on a "night" scale: times before noon count as after midnight
+function nightMin(t) { const [h, m] = t.split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m; }
+function shiftTime(t, mins) {
+  const [h, m] = t.split(':').map(Number);
+  const v = (((h * 60 + m + mins) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
+}
+function daysLabel(days) {
+  const d = [...days].sort((a, b) => a - b);
+  const k = d.join(',');
+  if (k === '0,1,2,3,4,5,6') return 'Every day';
+  if (k === '0,1,2,3,4') return 'Weekdays';
+  if (k === '5,6') return 'Weekends';
+  return d.map(i => DAY_SHORT[i]).join(' · ');
+}
+const askFor = r => (r.ask ? r.ask.replace('{time}', fmtTime(r.time)) : `How did "${r.name}" go last night?`);
+
+function routineView(r) {
+  const c = clockNow();
+  const remind = r.reminder && r.remindAt ? ` · 🔔 ${fmtTime(r.remindAt)}` : '';
+  if (!r.days.includes(TODAY)) return { box: 'off', sub: `Off today · ${daysLabel(r.days)}` };
+  if (r.check === 'morning') {
+    return { box: 'lock', sub: `Tonight${r.time ? ` by ${fmtTime(r.time)}` : ''} · confirm tomorrow morning${remind}${r.verify ? ' · 📱 auto-check' : ''}` };
+  }
+  const done = r.doneAt && r.doneAt <= c;
+  if (r.check === 'by') {
+    if (done) {
+      const late = r.doneAt > r.time;
+      return late
+        ? { box: 'on', due: true, done: true, xp: Math.floor(r.xp / 2), sub: `✓ ${fmtTime(r.doneAt)} · late, half XP` }
+        : { box: 'on', due: true, done: true, xp: r.xp, sub: `✓ ${fmtTime(r.doneAt)} · on time · 🔥 ${r.streak + 1}-day streak` };
+    }
+    if (r.fresh && c > r.time) return { box: 'off', sub: `Starts tomorrow · before ${fmtTime(r.time)}` };
+    if (c <= r.time) return { box: 'open', due: true, sub: `Before ${fmtTime(r.time)}${remind}${r.streak ? ` · 🔥 ${r.streak}-day streak` : ''}` };
+    return { box: 'missed', due: true, sub: `Time passed (${fmtTime(r.time)}) · a late tick earns half` };
+  }
+  if (done) return { box: 'on', due: true, done: true, xp: r.xp, sub: `✓ ${fmtTime(r.doneAt)} · 🔥 ${r.streak + 1}-day streak` };
+  return { box: 'open', due: true, sub: `Any time today${remind}${r.streak ? ` · 🔥 ${r.streak}-day streak` : ' · start a streak'}` };
+}
+
+function routineRow(r, preview = false) {
+  const v = routineView(r);
+  const mark = { on: '✓', open: '✓', lock: '🔒', off: '–', missed: '✕' }[v.box];
+  const act = preview ? '' : ` data-action="rt-tick" data-rid="${r.id}"`;
+  const right = v.box === 'missed' && !preview
+    ? `<button class="btn sm soft" data-action="rt-late" data-rid="${r.id}">Did it late</button>`
+    : `<span class="badge ${ATTR_CLS[r.attr]}">+${v.xp ?? r.xp}</span>`;
+  const del = r.custom && !preview ? `<button class="rt-del" data-action="rt-del" data-rid="${r.id}" title="Remove routine">✕</button>` : '';
+  return `<div class="row${v.box === 'off' ? ' off' : ''}"><span class="check ${v.box}"${act}>${mark}</span>` +
+    `<div><div class="title">${r.icon || '⭐'} ${esc(r.name)}</div><div class="sub">${v.sub}</div></div>` +
+    `<span class="right flexrow">${right}${del}</span></div>`;
+}
+
+// Last night's check-ins (only shown in the morning)
+const lnXp = r => ({ yes: r.xp, close: Math.floor(r.xp / 2), no: 1, excused: 0 }[r.lastNight] || 0);
+function lnOutcome(r) {
+  return {
+    yes: ['good', `✓ Yes · +${r.xp} XP · 🔥 ${r.streak + 1}-day streak`],
+    close: ['warn', `≈ Close · +${Math.floor(r.xp / 2)} XP · streak stays at ${r.streak}`],
+    no: ['', `✗ Not this time · +1 XP for being honest · streak ${r.streak} → ${Math.floor(r.streak * 0.65)}, not 0`],
+    excused: ['teal', `⏸ Excused · streak paused at ${r.streak}`],
+  }[r.lastNight];
+}
+function interpretNight(text) {
+  const t = text.toLowerCase();
+  if (/(work|office|emergency|sick|ill|fever|flight|travel|baby|kid|child|hospital|exam|shift)/.test(t)) return 'excused';
+  if (/(late|after|past|almost|nearly|a bit|few min|\d)/.test(t)) return 'close';
+  if (/\b(yes|yeah|did it|on time|early)\b/.test(t)) return 'yes';
+  return 'no';
+}
+const lastNightRoutines = p => p.routines.filter(r => r.check === 'morning' && !r.fresh && r.days.includes(YESTERDAY));
+function lastNightItem(r) {
+  if (!r.lastNight && r.verify && r.phone && r.time && !r.verifyOverridden && nightMin(r.phone) <= nightMin(r.time)) {
+    r.lastNight = 'yes';
+    r.verifiedBy = `📱 Verified: phone last used ${fmtTime(r.phone)}`;
+  }
+  const head = `<div class="ln-title">${r.icon || '⭐'} ${esc(r.name)}</div>`;
+  if (r.lastNight) {
+    const [cls, text] = lnOutcome(r);
+    return `<div class="ln-item">${head}<div class="badges"><span class="badge ${cls}">${text}</span></div>` +
+      (r.verifiedBy ? `<div class="sub2 verified" style="margin-top:4px">${r.verifiedBy}</div>` : '') +
+      (r.lastNightText ? `<div class="sub2" style="margin-top:4px">You said: "${esc(r.lastNightText)}"</div>` : '') +
+      `<button class="link" style="margin-top:4px" data-action="ln-change" data-rid="${r.id}">Change</button></div>`;
+  }
+  return `<div class="ln-item">${head}` +
+    (r.phone && r.verify ? `<div class="sub2">📱 Phone was last used at ${fmtTime(r.phone)}</div>` : '') +
+    q(`ln-${r.id}`, esc(askFor(r)), [
+      { val: 'yes', label: '✓ Yes' },
+      { val: 'close', label: r.time ? '≈ Close (within 30 min)' : '≈ Partly' },
+      { val: 'no', label: '✗ No' },
+    ], { type: 'text', placeholder: 'what happened? e.g. "late work call"' }) + '</div>';
+}
+function lastNightBlock(p) {
+  if (simKey !== 'morning') return '';
+  const items = lastNightRoutines(p);
+  if (!items.length) return '';
+  return `<div class="card lastnight"><div class="sec-h" style="margin:0 0 6px"><h3>🌅 About last night</h3><small>answer by noon</small></div>${items.map(lastNightItem).join('')}</div>`;
+}
+function routineSummary(p) {
+  let due = 0, done = 0, xp = 0;
+  for (const r of p.routines) {
+    const v = routineView(r);
+    if (v.due) { due++; if (v.done) { done++; xp += v.xp; } }
+  }
+  if (simKey === 'morning') {
+    for (const r of lastNightRoutines(p)) { due++; if (r.lastNight) { done++; xp += lnXp(r); } }
+  }
+  return `${done} of ${due} done · +${xp} XP`;
+}
+function routinesBlock(p, where) {
+  const legend = where === 'routines'
+    ? '<div class="rt-legend"><span>✅ any time</span><span>⏰ by a set time</span><span>🌅 confirm next morning</span><span>🔒 locked until morning</span></div>'
+    : '';
+  return lastNightBlock(p) + `<div class="sec"><div class="sec-h"><h3>🔁 Daily routines</h3><small>${routineSummary(p)}</small></div>` +
+    `<div class="card">${p.routines.map(r => routineRow(r)).join('')}` +
+    `<div class="row"><button class="btn sm" style="width:100%" data-action="rs-open">＋ Add a routine</button></div></div>${legend}</div>`;
+}
+function refreshRoutines() {
+  const p = P();
+  for (const k of Object.keys(ANSWERS)) if (k.startsWith('ln-')) delete ANSWERS[k];
+  for (const r of p.routines) {
+    if (r.check !== 'morning') continue;
+    ANSWERS[`ln-${r.id}`] = (v, label, isCustom) => {
+      r.lastNight = isCustom ? interpretNight(v) : v;
+      r.lastNightText = isCustom ? v : null;
+      r.verifiedBy = null;
+      refreshRoutines();
+    };
+  }
+  document.querySelectorAll('[data-routines]').forEach(el => { el.innerHTML = routinesBlock(p, el.dataset.routines); });
+  document.querySelectorAll('[data-simclock]').forEach(el => { el.textContent = fmtTime(clockNow()); });
+  document.querySelectorAll('[data-simseg]').forEach(el => {
+    el.innerHTML = Object.entries(SIM).map(([k, s]) => `<button data-sim="${k}" class="${k === simKey ? 'on' : ''}">${s.label}</button>`).join('');
+  });
+}
+const findRoutine = id => P().routines.find(r => r.id === id);
+
+// Routines added in the mockup are kept in this browser (per example user)
+const RT_KEY = 'gamifMockupRoutinesV1';
+function loadSavedRoutines() {
+  try { return JSON.parse(localStorage.getItem(RT_KEY)) || {}; } catch { return {}; }
+}
+function validRoutine(r) {
+  return r && typeof r.name === 'string' && r.name.trim() && CHECK_TYPES[r.check] && ATTR_CLS[r.attr] &&
+    Array.isArray(r.days) && r.days.length && r.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6) &&
+    (r.time == null || /^\d\d:\d\d$/.test(r.time));
+}
+function savedRoutinesFor(key) {
+  const list = loadSavedRoutines()[key];
+  return Array.isArray(list) ? list.filter(validRoutine).map(r => ({ ...r, streak: 0, xp: r.check === 'morning' ? 5 : 4, custom: true })) : [];
+}
+function saveRoutines() {
+  const data = loadSavedRoutines();
+  data[personaKey] = P().routines.filter(r => r.custom).map(({ id, name, icon, attr, check, time, days, reminder, remindAt, verify, ask }) =>
+    ({ id, name, icon, attr, check, time, days, reminder, remindAt, verify, ask }));
+  try { localStorage.setItem(RT_KEY, JSON.stringify(data)); } catch { /* storage unavailable: keep in memory only */ }
+}
+for (const [k, pp] of Object.entries(PERSONAS)) {
+  pp.routines.forEach((r, i) => { r.id = `${k}-${i}`; r.days = r.days || ALL_DAYS; r.time = r.time || null; });
+  pp.routines.push(...savedRoutinesFor(k));
+}
+
+// Add-routine sheet
+let draft = null;
+const xpFor = check => (check === 'morning' ? 5 : 4);
+function newDraft(tpl, tplId) {
+  const time = tpl.time || null;
+  return {
+    tplId, tplName: tpl.name, name: tpl.name.replace('{time}', fmtTime(time)), nameEdited: false,
+    icon: tpl.icon || '⭐', check: tpl.check, suggestedCheck: tpl.check, time,
+    attr: tpl.attr, suggestedAttr: tpl.attr, days: [...ALL_DAYS],
+    reminder: tpl.check !== 'anytime', remindAt: time ? shiftTime(time, -30) : '20:00', remindTouched: false,
+    verify: !!tpl.verify, verifiable: !!tpl.verify, ask: tpl.ask || null, own: !!tpl.own,
+  };
+}
+function draftRoutine() {
+  const d = draft;
+  return {
+    id: 'preview', name: d.name.trim() || '(name)', icon: d.icon, attr: d.attr, xp: xpFor(d.check), streak: 0,
+    check: d.check, time: d.check === 'anytime' ? null : d.time || null, days: [...d.days],
+    reminder: d.reminder, remindAt: d.remindAt, verify: d.verify && d.verifiable, ask: d.ask, custom: true, fresh: true,
+  };
+}
+function suggestFromText(text) {
+  const t = text.toLowerCase();
+  const tm = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+  let time = null;
+  if (tm) { let h = +tm[1] % 12; if (tm[3] === 'pm') h += 12; time = `${String(h).padStart(2, '0')}:${tm[2] || '00'}`; }
+  let check = 'anytime';
+  if (/\b(bed|sleep|asleep|lights out|tonight|night|midnight)\b|\bafter \d|screen time/.test(t)) check = 'morning';
+  else if (/\b(wake|by|before)\b/.test(t) && time) check = 'by';
+  let attr = 'Intelligence';
+  if (/(sleep|bed|wake|water|walk|steps|stretch|gym|run|vitamin|coffee|sugar|eat|food|floss|teeth|yoga|workout|shower)/.test(t)) attr = 'Strength';
+  else if (/(call|friend|family|talk|message|thank|compliment|kids|partner|wife|husband|mom|dad|parents)/.test(t)) attr = 'Charisma';
+  const verify = /(sleep|bed|wake|phone|screen|steps|walk|social media)/.test(t);
+  return { name: text, icon: '⭐', check, time, attr, verify, own: true };
+}
+const sheetHost = () => document.querySelector('[data-render="routines"] [data-sheet]');
+function renderSheet() {
+  const host = sheetHost();
+  if (!host) return;
+  const old = host.querySelector('.sheet');
+  const scroll = old ? old.scrollTop : 0;
+  host.innerHTML = `<div class="sheet-wrap"><div class="sheet-backdrop" data-action="rs-close"></div><div class="sheet" id="rs-sheet">${draft ? sheetForm() : sheetPicker()}</div></div>`;
+  host.querySelector('.sheet').scrollTop = scroll;
+}
+function sheetPicker() {
+  return `<div class="sheet-h"><b>New routine</b><button class="btn sm soft" style="margin-left:auto" data-action="rs-close">✕</button></div>
+    <div class="sub2">Pick an example and adjust it, or write your own. Every routine gets your own time and days.</div>
+    ${ROUTINE_TEMPLATES.map(([g, items], gi) => `<div class="tpl-group">${g}</div><div class="chips" style="margin-top:2px">${items.map((t, ti) =>
+      `<button class="chip" data-action="rs-tpl" data-tid="${gi}-${ti}">${t.icon} ${esc(t.name.replace('{time}', '…'))}</button>`).join('')}</div>`).join('')}
+    <div class="tpl-group">✏️ Write your own</div>
+    <div class="inline-input" style="margin-top:2px"><input type="text" id="rs-own" maxlength="60" placeholder="e.g. No coffee after 4 pm, Floss, Pray 10 min"><button class="btn sm primary" data-action="rs-own">Next</button></div>`;
+}
+function sheetForm() {
+  const d = draft;
+  const timeLabel = d.check === 'by' ? 'Do it by' : 'Time (optional)';
+  return `<div class="sheet-h"><button class="link" data-action="rs-back">← Examples</button><b style="margin:auto">New routine</b><button class="btn sm soft" data-action="rs-close">✕</button></div>
+    ${d.own ? '<div class="reason" style="margin-top:6px">✨ I suggested these settings from what you wrote. Change anything.</div>' : ''}
+    <div class="qlabel">Name</div>
+    <div class="flexrow" style="margin-top:6px"><span style="font-size:20px">${d.icon}</span><input type="text" id="rs-name" maxlength="60" value="${esc(d.name)}"></div>
+    <div class="qlabel">How is it checked off?</div>
+    ${Object.entries(CHECK_TYPES).map(([k, c]) => `<button class="opt${d.check === k ? ' on' : ''}" data-action="rs-check" data-v="${k}"><b>${c.icon} ${c.title}${d.suggestedCheck === k ? '<span class="sug">✨ suggested</span>' : ''}</b>${c.desc}</button>`).join('')}
+    ${d.check !== 'anytime' ? `<div class="field-row"><span>${timeLabel}</span><input type="time" id="rs-time" value="${d.time || ''}"></div>` : ''}
+    <div class="qlabel">Which days?</div>
+    <div class="days">${DAY_SHORT.map((n, i) => `<button class="day${d.days.includes(i) ? ' on' : ''}" data-action="rs-day" data-i="${i}" title="${n}">${n[0]}</button>`).join('')}</div>
+    <div class="chips">${[['Every day', ALL_DAYS], ['Weekdays', [0, 1, 2, 3, 4]], ['Weekends', [5, 6]]].map(([l, ds]) =>
+      `<button class="chip${daysLabel(d.days) === l ? ' on' : ''}" data-action="rs-days" data-v="${ds.join(',')}">${l}</button>`).join('')}</div>
+    <div class="qlabel">Which attribute does it build?</div>
+    <div class="chips">${['Strength', 'Intelligence', 'Charisma'].map(a => `<button class="chip${d.attr === a ? ' on' : ''}" data-action="rs-attr" data-v="${a}">${a}${d.suggestedAttr === a ? ' ✨' : ''}</button>`).join('')}</div>
+    <div class="qlabel">Options</div>
+    <label class="field-row"><input type="checkbox" id="rs-remind"${d.reminder ? ' checked' : ''}> 🔔 Remind me at <input type="time" id="rs-remind-at" value="${d.remindAt || ''}"${d.reminder ? '' : ' disabled'}></label>
+    ${d.verifiable ? `<label class="field-row"><input type="checkbox" id="rs-verify"${d.verify ? ' checked' : ''}> 📱 Auto-check with phone or watch data when available (✓ Verified)</label>` : ''}
+    <div class="qlabel">Preview</div>
+    <div class="preview" id="rs-preview">${routineRow(draftRoutine(), true)}</div>
+    <div class="sub2" style="margin-top:6px">Routines pay small, steady XP (+${xpFor(d.check)} each time) and build a 🔥 streak. They're about consistency, not stretching.</div>
+    <div class="err" id="rs-err"></div>
+    <button class="btn primary" style="width:100%;margin-top:10px" data-action="rs-save">Add routine</button>`;
+}
+function updatePreview() {
+  const el = $('#rs-preview');
+  if (el && draft) el.innerHTML = routineRow(draftRoutine(), true);
+}
+function openSheet() {
+  const i = sceneIndex('routines');
+  if (i !== current) show(i);
+  draft = null;
+  renderSheet();
+}
+function closeSheet() {
+  draft = null;
+  const host = sheetHost();
+  if (host) host.innerHTML = '';
+}
+function useOwnText() {
+  const input = $('#rs-own');
+  const text = input ? input.value.trim() : '';
+  if (!text) { if (input) input.focus(); return; }
+  draft = newDraft(suggestFromText(text));
+  renderSheet();
+}
+function setDraftTime(value) {
+  draft.time = value || null;
+  if (!draft.nameEdited && draft.tplName.includes('{time}')) {
+    draft.name = draft.tplName.replace('{time}', fmtTime(draft.time));
+    const n = $('#rs-name'); if (n) n.value = draft.name;
+  }
+  if (!draft.remindTouched && draft.time) {
+    draft.remindAt = shiftTime(draft.time, -30);
+    const ra = $('#rs-remind-at'); if (ra) ra.value = draft.remindAt;
+  }
+  updatePreview();
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+// ── 1. Before ──
+RENDER.before = p => {
+  const next = p.courage.ladder.find(s => s[1] === 'next');
+  const bg = [...p.growth.map(a => `${a.icon} ${a.name}`), `🦁 ${next ? next[0] : 'Courage step'}`];
+  return `<div class="app-head"><span class="logo">GAMIF.AI</span><div class="head-right"><span class="pill lv">Lv ${p.level}</span><span class="pill">${esc(p.shards)} 💎</span></div></div>
+  ${tabs('Tasks', ['Profile', 'Tasks', 'Inventory', 'Shop'])}
+  <div class="app-body">
+    <div class="dim">${bg.map(t => `<div class="card"><div class="row"><div><div class="title">${esc(t)}</div><div class="sub">30 XP · 8 💎</div></div></div></div>`).join('')}</div>
+    <div class="overlay">
+      <div class="old-modal">
+        <div class="om-head"><span>🤖 Daily Activity Analysis</span><span class="muted">✕</span></div>
+        <div class="om-desc">Tell me what you accomplished today and I'll calculate your XP rewards based on your activities!</div>
+        <div class="om-label">📅 Activity Date</div><div class="om-field">27/11/2026</div>
+        <div class="om-label">Your day</div><div class="om-field om-area">${esc(p.before.text)}</div>
+        <div class="om-foot"><span class="btn">Cancel</span><span class="btn primary">Analyze</span></div>
+      </div>
+      <div class="old-result"><b>🎉 Result</b><br>${p.before.result}</div>
+    </div>
+  </div>`;
+};
+
+// ── 2. Today ──
+function growthCard(a, i) {
+  const max = a.best * 1.2;
+  const pct = v => Math.min(100, (v / max) * 100).toFixed(1);
+  const lo = stretchLo(a), hi = stretchHi(a);
+  return `<div class="card"><div class="flexrow"><b>${a.icon} ${esc(a.name)}</b>${attrBadge(a.attr)}<button class="btn sm right"${i === 0 ? ' data-goto="missing"' : ''}>Log</button></div>
+    <div class="mini-bar"><span class="band" style="left:${pct(lo)}%;width:${(pct(hi) - pct(lo)).toFixed(1)}%"></span><span class="mark" style="left:${pct(a.usual)}%"></span></div>
+    <div class="scale"><span>0</span><span>Usual ${esc(fmt(a, a.usual))} · <b class="orange">stretch ${num(lo)}–${esc(fmt(a, hi))}</b></span><span>${num(dispRound(a, max))}</span></div></div>`;
+}
+RENDER.today = p => {
+  const next = p.courage.ladder.find(s => s[1] === 'next');
+  AFTER.push(refreshRoutines);
+  return headMain(p, 'Today', `<span class="pill lv">Lv ${p.level} · 62%</span>`) + `<div class="app-body">
+    <div class="dayrow"><b>Thu, 27 Nov · <span data-simclock></span></b><button class="pill click" data-goto="modes">🟢 Normal day ▾</button></div>
+    <div data-routines="today"></div>
+    <div class="sec"><div class="sec-h"><h3>📈 Growth goals</h3><small>aim for the orange zone</small></div>${p.growth.map(growthCard).join('')}</div>
+    <div class="sec"><div class="sec-h"><h3>🚫 Quitting</h3></div>
+      <div class="card"><div class="flexrow"><b>${p.quit.icon} ${esc(p.quit.name)}</b><span class="badge good">🛡 ${p.quit.streak} days clean</span></div>
+      <div class="btns"><button class="btn good sm">✓ Stayed clean</button><button class="btn sm">💪 Resisted urge</button><button class="btn sm soft" data-goto="quit">Slipped</button></div></div></div>
+    <div class="sec"><div class="sec-h"><h3>🦁 Courage</h3></div>
+      <div class="card"><div class="flexrow"><div><b>${esc(next ? next[0] : 'Next courage step')}</b><div class="sub2">Next step on your ladder</div></div><span class="badge stretch right">✨ 1st try ×1.5</span></div>
+      <div class="btns"><button class="btn sm primary" data-goto="courage">I did it</button><button class="btn sm soft">Not today</button></div></div></div>
+  </div>${COMPOSER}`;
+};
+
+// ── 2b. Routines ──
+RENDER.routines = p => {
+  AFTER.push(refreshRoutines);
+  return headMain(p, 'Today') + `<div class="app-body">
+    <div class="dayrow"><b>Thu, 27 Nov · <span data-simclock></span></b><span class="pill">🔁 Routines</span></div>
+    <div data-routines="routines"></div>
+  </div><div class="sheet-host" data-sheet></div>`;
+};
+
+// ── 3. Missing amount ──
+RENDER.missing = p => {
+  const a = p.growth[0];
+  const opts = [...new Set([0.75, 1, 1.25].map(f => roundStep(a.usual * f, a.unit.step)))];
+  const set = (amount, confirmed) => {
+    const r = score(a, amount, confirmed);
+    $('#mi-amt').textContent = fmt(a, amount);
+    $('#mi-src').textContent = confirmed ? 'confirmed by you' : 'your usual · not confirmed';
+    $('#mi-xp').textContent = r.xp + ' XP';
+    $('#mi-sh').textContent = '≈ ' + r.xp * 2 + ' 💎';
+    const z = $('#mi-zone'); z.textContent = r.s.label; z.className = 'badge ' + r.s.cls;
+    $('#mi-reason').textContent = confirmed
+      ? `${fmt(a, amount)} → ${num(r.units)} effort units × ${r.s.m.toFixed(2)} (${r.s.label.replace('🔥 ', '')}) × 1.0 goal fit = ${r.xp} XP.`
+      : `No amount given, so I used your usual ${fmt(a, a.usual)} from your last ${a.history.length} logs (×0.95 until you confirm).`;
+  };
+  ANSWERS.amount = v => set(+v, true);
+  AFTER.push(() => set(a.usual, false));
+  return chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 7:42 pm</span>
+    <div class="msg user">${esc(a.logText)}</div>
+    <div class="who">Coach</div>
+    <div class="reward">
+      <div class="top"><span class="ico ${icoCls(a.attr)}">${a.icon}</span>
+        <div><div class="name">${esc(a.name)}</div><div class="meta">${a.attr} · <span id="mi-amt"></span> · <span id="mi-src"></span></div></div>
+        <div class="xp"><b id="mi-xp"></b><small id="mi-sh"></small></div></div>
+      <div class="badges"><span class="badge" id="mi-zone"></span><span class="badge accent">Advances: ${esc(a.goal)}</span></div>
+      <div class="reason" id="mi-reason"></div>
+      ${q('amount', amountLabel(a), opts.map(v => ({ val: v, label: fmt(a, v) })), { unit: unitWord(a), placeholder: 'any amount' })}
+      <div style="margin-top:10px"><button class="link" data-goto="why">Why this score? →</button></div>
+    </div></div></div>${COMPOSER}`;
+};
+
+// ── 4. New activity with follow-ups ──
+const FEEL = { easy: 'Easy', ok: 'OK', hard: 'Hard', max: 'Max effort' };
+function feelFromText(t) {
+  t = t.toLowerCase();
+  if (/(dead|destroy|max|exhaust|couldn.?t|shak|brutal|limit|wrecked|collapse)/.test(t)) return 'max';
+  if (/(hard|tough|tired|sweat|struggl|difficult|challeng|burn|sore)/.test(t)) return 'hard';
+  if (/(easy|chill|light|relax|simple|breeze)/.test(t)) return 'easy';
+  return 'ok';
+}
+RENDER.newact = p => {
+  const n = p.newActivity;
+  const st = { amt: null, feel: null, text: null };
+  const show = cautious => {
+    const amt = cautious ? roundStep(n.options[1] * 0.75, n.unit.step) : st.amt;
+    const feel = cautious ? 'ok' : st.feel;
+    const units = r2(amt * n.rate[feel]);
+    const conf = cautious ? 0.85 : 1;
+    const xp = Math.floor(units * 1.5 * conf + 1e-9);
+    $('#na-meta').textContent = `${n.attr} · ${fmt(n, amt)} · felt ${FEEL[feel]}${cautious ? ' (estimated)' : ''}`;
+    $('#na-xp').textContent = xp + ' XP';
+    $('#na-sh').textContent = '≈ ' + xp * 2 + ' 💎';
+    $('#na-unconf').classList.toggle('hidden', !cautious);
+    const read = !cautious && st.text ? `I read "${esc(st.text)}" as <b>${FEEL[feel]}</b>. ` : '';
+    $('#na-reason').innerHTML = cautious
+      ? `Scored cautiously: ${esc(fmt(n, amt))} at OK effort = ${num(units)} effort units × 1.5 first attempt × 0.85 not confirmed = ${xp} XP. <b>Answer later</b> to update it.`
+      : `${read}${esc(fmt(n, amt))} × ${n.rate[feel]} (${FEEL[feel].toLowerCase()}) = ${num(units)} effort units × 1.5 first attempt × 1.0 goal = ${xp} XP. Answers saved, so next time I'll compare against today.`;
+    const res = $('#na-result'); res.classList.remove('hidden'); res.classList.add('fade-in');
+  };
+  ANSWERS['na-amt'] = v => { st.amt = +v; if (st.feel) show(false); };
+  ANSWERS['na-feel'] = (v, label, isCustom) => {
+    st.feel = isCustom ? feelFromText(v) : v; st.text = isCustom ? v : null;
+    if (st.amt) show(false);
+  };
+  SCENE_ACTIONS['na-skip'] = () => show(true);
+  return chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 8:15 pm</span>
+    <div class="msg user">${esc(n.text)}</div>
+    <div class="who">Coach</div>
+    <div class="msg coach">Nice, ${esc(n.name.toLowerCase())} is new for you ${n.icon} Two quick questions so I can score it fairly:</div>
+    <div class="reward">
+      ${q('na-amt', amountLabel(n), n.options.map(v => ({ val: v, label: fmt(n, v) })), { unit: unitWord(n), placeholder: 'e.g. 20' })}
+      ${q('na-feel', 'How did it feel?', [['easy', '😌 Easy'], ['ok', '🙂 OK'], ['hard', '😤 Hard'], ['max', '🥵 Max effort']].map(([val, label]) => ({ val, label })), { type: 'text', placeholder: 'Describe it, e.g. "legs were shaking at the end"' })}
+      <div style="margin-top:10px"><button class="link" data-action="na-skip">Skip: score it cautiously</button></div>
+    </div>
+    <div class="reward hidden" id="na-result">
+      <div class="top"><span class="ico ${icoCls(n.attr)}">${n.icon}</span><div><div class="name">${esc(n.name)}</div><div class="meta" id="na-meta"></div></div>
+        <div class="xp"><b id="na-xp"></b><small id="na-sh"></small></div></div>
+      <div class="badges"><span class="badge stretch">✨ First attempt ×1.5</span><span class="badge good">🆕 Added to your activities</span><span class="badge warn hidden" id="na-unconf">Not confirmed ×0.85</span></div>
+      <div class="reason" id="na-reason"></div>
+    </div>
+  </div></div>${COMPOSER}`;
+};
+
+// ── 5. Multi-part ──
+RENDER.multi = p => {
+  const m = p.multi;
+  const total = m.parts.reduce((t, x) => t + x.xp, 0);
+  return chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 7:05 am</span>
+    <div class="msg user">${esc(m.text)}</div>
+    <div class="who">Coach</div>
+    <div class="msg coach">Logged ${m.parts.length} activities from that 💪</div>
+    <div class="reward sub-rows">
+      ${m.parts.map(x => `<div class="row"><span class="ico">${x.icon}</span><div><div class="title">${esc(x.name)}</div><div class="sub"><span class="badge ${x.badge[0]}">${esc(x.badge[1])}</span></div></div><div class="xp"><b style="font-size:15px">${x.xp} XP</b></div></div>`).join('')}
+      <div class="total"><span>Total</span><span>${total} XP · ≈ ${total * 2} 💎</span></div>
+      <div class="reason">${esc(m.note)}</div>
+    </div></div></div>${COMPOSER}`;
+};
+
+// ── 6. Implausible number ──
+RENDER.implaus = p => {
+  const a = p.growth[0];
+  const big = roundStep(a.best * 5, a.unit.step);
+  const typo = roundStep(big / 10, a.unit.step);
+  const pendingXp = Math.floor(a.best * a.effort * 1.4 + 1e-9);
+  const pending = amt => {
+    $('#imp-out').innerHTML = `<div class="reward fade-in"><div class="top"><span class="ico ${icoCls(a.attr)}">${a.icon}</span><div><div class="name">${esc(a.name)} · ${esc(fmt(a, amt))}</div><div class="meta">⏳ Waiting for verification</div></div><div class="xp"><b>${pendingXp} XP</b><small>for now</small></div></div>
+      <div class="reason">Amazing if true! Until it's verified, I'll count it at your stretch limit (your best of ${esc(fmt(a, a.best))} × 1.4 = ${pendingXp} XP). Link a tracker or add proof to unlock the full amount.</div>
+      <div class="btns"><button class="btn sm">🔗 Link a fitness / tracking app</button><button class="btn sm">📷 Add proof</button></div></div>`;
+  };
+  ANSWERS.imp = v => {
+    if (v === 'yes') return pending(big);
+    const amt = +v;
+    if (amt > a.best * 1.5) return pending(amt);
+    $('#imp-out').innerHTML = rewardCard(a, amt, score(a, amt, true), 'confirmed by you');
+  };
+  return chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 9:30 pm</span>
+    <div class="msg user">${esc(a.logAmount(big))}</div>
+    <div class="who">Coach</div>
+    <div class="reward warnline">
+      <div class="top"><span class="ico warn">🤔</span><div><div class="name">Just checking</div><div class="meta">${esc(fmt(a, big))} is ${Math.round(big / a.best)}× your best (${esc(fmt(a, a.best))}) and ${Math.round(big / a.usual)}× your usual (${esc(fmt(a, a.usual))}).</div></div></div>
+      ${q('imp', '', [{ val: 'yes', label: `Yes, really ${fmt(a, big)}` }, { val: typo, label: `Typo: I meant ${fmt(a, typo)}` }], { unit: unitWord(a), placeholder: 'the correct amount' })}
+    </div>
+    <div id="imp-out"></div>
+  </div></div>${COMPOSER}`;
+};
+
+// ── 7. Courage ──
+function setAnx(v) {
+  const xp = Math.floor((4 + 4.5 * v) * 1.5 + 1e-9);
+  if (!$('#anx-v')) return;
+  $('#anx-v').textContent = v;
+  $('#anx-xp').textContent = xp + ' XP';
+  $('#anx-sh').textContent = '≈ ' + xp * 2 + ' 💎';
+}
+RENDER.courage = p => {
+  const c = p.courage;
+  AFTER.push(() => setAnx(4));
+  const stateBadge = s => s === 'today' ? '<span class="right badge good">done today</span>' : s === 'done' ? '<span class="right badge">done</span>' : s === 'next' ? '<span class="right badge accent">next step</span>' : '';
+  return chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 11:20 am</span>
+    <div class="msg user">${esc(c.logText)}</div>
+    <div class="who">Coach</div>
+    <div class="msg coach">That's a courage win 🦁 How anxious did you feel <i>before</i>?</div>
+    <div class="reward">
+      <input type="range" min="1" max="5" value="4" id="anx">
+      <div class="range-labels"><span>😌 Calm</span><span>😐</span><span>😟</span><span>😰</span><span>😱 Dreading it</span></div>
+      <div class="top" style="margin-top:12px"><span class="ico cha">${c.icon}</span>
+        <div><div class="name">${esc(c.entry)}</div><div class="meta">Charisma · anxiety <b id="anx-v"></b>/5</div></div>
+        <div class="xp"><b id="anx-xp"></b><small id="anx-sh"></small></div></div>
+      <div class="badges"><span class="badge stretch">✨ First attempt ×1.5</span><span class="badge cha">Courage goal</span></div>
+      <div class="reason">Courage is scored by <b>how uncomfortable it was for you</b>, not by how long it took. The same step scores lower once it stops feeling scary.</div>
+    </div>
+    <div class="card">
+      <div class="sec-h" style="margin-bottom:2px"><h3>Your courage ladder</h3><button class="link">Edit</button></div>
+      ${c.ladder.map(([t, s]) => `<div class="row"><span class="check${s === 'done' || s === 'today' ? ' on' : ''}">✓</span><div class="title">${esc(t)}</div>${stateBadge(s)}</div>`).join('')}
+    </div>
+  </div></div>${COMPOSER}`;
+};
+
+// ── 8. Quit goals ──
+RENDER.quit = p => {
+  const qt = p.quit;
+  const after = Math.floor(qt.streak * 0.65);
+  SCENE_ACTIONS['q-slip'] = () => { $('#q-reply').classList.remove('hidden'); $('#q-streak').textContent = `🛡 ${after} days clean`; };
+  ANSWERS.trigger = (v, label, isCustom) => {
+    const r = $('#q-trig-reply'); r.classList.remove('hidden');
+    r.textContent = isCustom
+      ? `Noted: "${v}". I'll watch for this pattern and check in when it comes up.`
+      : `Noted: ${label.replace(/^\S+\s/, '').toLowerCase()}. This is your 2nd slip linked to it this month; I'll check in with you on days like this.`;
+  };
+  return headMain(p, 'Today') + `<div class="app-body">
+    <div class="sec"><div class="sec-h"><h3>🚫 Quitting</h3></div>
+      <div class="card">
+        <div class="flexrow"><b>${qt.icon} ${esc(qt.name)}</b><span class="badge good" id="q-streak">🛡 ${qt.streak} days clean</span><span class="right muted" style="font-size:12px">best ${qt.best}</span></div>
+        <div class="stat-grid" style="margin-top:10px"><div class="stat"><b>+8</b>clean day</div><div class="stat"><b>+3</b>urge resisted (max 3/day)</div><div class="stat"><b>+2</b>honest slip log</div></div>
+        <div class="btns"><button class="btn good sm">✓ Stayed clean</button><button class="btn sm">💪 Resisted urge</button><button class="btn sm soft" data-action="q-slip">Slipped</button></div>
+      </div></div>
+    <div class="chat hidden fade-in" id="q-reply">
+      <div class="who">Coach</div>
+      <div class="msg coach">Thanks for being honest. That's what keeps this working 💙<br><br>Your streak drops <b>${qt.streak} → ${after} days</b>, not to 0. Slips happen; what matters is the trend.</div>
+      <div class="reward">
+        ${q('trigger', 'What triggered it? (helps me spot patterns)', qt.triggers.map(t => ({ val: t, label: t })), { type: 'text', placeholder: 'in your own words, e.g. "a long call with my manager"' })}
+        <div class="reason hidden" id="q-trig-reply"></div>
+        <div class="badges"><span class="badge good">+2 XP for logging honestly</span></div>
+      </div>
+    </div>
+  </div>${COMPOSER}`;
+};
+
+// ── 9. Life modes ──
+const MODES = {
+  normal: ['🟢 Normal', 'Standard rules · stretch targets on'],
+  sick: ['🤒 Sick', 'Streaks paused · gentle effort ×1.5 · no stretch targets · rest days earn XP'],
+  travel: ['✈️ Travelling', 'Routines optional · streaks paused · bodyweight & walking suggestions'],
+  exam: ['📚 Exam week', 'Intelligence ×1.2 · other goals relaxed · sleep reminders on'],
+  low: ['😴 Low energy', 'Smaller targets · effort ×1.2 · one routine is enough to keep streaks'],
+};
+RENDER.modes = p => {
+  ANSWERS.mode = (v, label, isCustom) => {
+    const [name, desc] = isCustom
+      ? [`✏️ ${v}`, 'Suggested rules: routines optional · streaks paused · smaller targets · ends in 5 days. You can adjust each rule.']
+      : MODES[v];
+    $('#mode-title').textContent = v === 'normal' ? '🟢 Normal day' : `${name} mode · ends in ${isCustom ? 5 : 3} days`;
+    $('#mode-desc').textContent = desc;
+    $('#mode-pill').textContent = name;
+  };
+  return headMain(p, 'Today', `<span class="pill teal" id="mode-pill">🤒 Sick</span>`) + `<div class="app-body">
+    <div class="banner sick"><span>📌</span><div><b id="mode-title">🤒 Sick mode · day 2 of 3</b><br><span id="mode-desc">${MODES.sick[1]}</span> · <button class="link">End early</button></div></div>
+    <div class="card" style="margin-bottom:14px">
+      ${q('mode', "How's today?", Object.entries(MODES).map(([k, [l]]) => ({ val: k, label: l })), { type: 'text', placeholder: 'e.g. "wedding week", "night shifts", "new baby"', selected: ['sick'] })}
+    </div>
+    <div class="sec"><div class="sec-h"><h3>🔁 Daily routines</h3><small>paused, streaks safe</small></div>
+      <div class="card">${p.routines.slice(0, 2).map(r => `<div class="row"><span class="check paused"></span><div><div class="title">${esc(r.name)}</div><div class="sub">⏸ ${r.streak}-day streak frozen</div></div></div>`).join('')}</div></div>
+    <div class="chat">
+      <div class="msg user">short 10 min walk</div>
+      <div class="reward"><div class="top"><span class="ico teal">🚶</span><div><div class="name">Walk · 10 min</div><div class="meta">Strength</div></div><div class="xp"><b>6 XP</b><small>≈ 12 💎</small></div></div>
+        <div class="badges"><span class="badge teal">🤒 Sick mode ×1.5</span></div>
+        <div class="reason">Normally 4 XP. While you're unwell, gentle movement counts for more.</div></div>
+      <div class="reward"><div class="top"><span class="ico teal">🛌</span><div><div class="name">Rest day</div><div class="meta">Recovery is part of the plan</div></div><div class="xp"><b>+5 XP</b></div></div></div>
+    </div>
+  </div>${COMPOSER}`;
+};
+
+// ── 10. Why this score ──
+RENDER.why = p => {
+  const a = p.growth[0];
+  const amt = roundStep(a.usual * 1.25, a.unit.step);
+  const r = score(a, amt, true);
+  const pct = Math.round((amt / a.usual - 1) * 100);
+  const lname = a.name.toLowerCase();
+  const FB = {
+    easy: `Thanks! ${a.name} will score a little lower for you next time (−4%, within safe limits).`,
+    right: `Great, that confirms your ${lname} scale. Confidence ↑`,
+    hard: `Thanks! ${a.name} will score a little higher for you next time (+5%, within safe limits).`,
+  };
+  ANSWERS.fb = (v, label, isCustom) => {
+    const el = $('#fb-reply'); el.classList.remove('hidden');
+    el.textContent = isCustom ? `Thanks, noted: "${v}". I'll use it next time I score ${lname}.` : FB[v];
+  };
+  SCENE_ACTIONS['ch-toggle'] = () => $('#ch-box').classList.toggle('hidden');
+  SCENE_ACTIONS['ch-send'] = () => {
+    const t = $('#ch-text').value.trim();
+    const el = $('#ch-reply'); el.classList.remove('hidden');
+    if (!t) { el.textContent = `Add a short note first, ${a.challengeHint}.`; return; }
+    const u2 = r2(r.units * 1.35);
+    const x2 = Math.floor(u2 * r.s.m + 1e-9);
+    el.innerHTML = `Re-checked with your note "${esc(t)}": effort ${num(r.units)} → ${num(u2)} units → <b>${x2} XP</b> (+${x2 - r.xp}). I've saved this detail for next time.`;
+  };
+  return chatHead('Score details', '') + `<div class="app-body">
+    <div class="reward">
+      <div class="top"><span class="ico ${icoCls(a.attr)}">${a.icon}</span><div><div class="name">${esc(a.name)} · ${esc(fmt(a, amt))}</div><div class="meta">${a.attr} · confirmed by you</div></div><div class="xp"><b>${r.xp} XP</b><small>≈ ${r.xp * 2} 💎</small></div></div>
+      <div class="qlabel">What I understood</div>
+      <div class="kv"><span>Activity</span><span>${esc(a.name)}</span><span>Amount</span><span>${esc(fmt(a, amt))}, confirmed</span><span>Your usual</span><span>${esc(fmt(a, a.usual))} (last ${a.history.length} logs)</span><span>Goal</span><span>${esc(a.goal)}</span></div>
+      <div class="qlabel">How XP was calculated</div>
+      <table class="bd">
+        <tr><td>Effort (${esc(fmt(a, amt))})</td><td>${num(r.units)} units</td></tr>
+        <tr><td>Stretch: +${pct}% vs your usual</td><td>× ${r.s.m.toFixed(2)}</td></tr>
+        <tr><td>Goal fit: advances your goal</td><td>× 1.00</td></tr>
+        <tr><td>Amount confirmed</td><td>× 1.00</td></tr>
+        <tr class="sum"><td>Total</td><td>${r.xp} XP</td></tr>
+      </table>
+    </div>
+    <div class="card" style="margin-top:10px">
+      ${q('fb', 'How did it feel compared with this score?', [{ val: 'easy', label: 'Easier than this' }, { val: 'right', label: 'About right' }, { val: 'hard', label: 'Harder than this' }], { type: 'text', placeholder: 'tell me in your own words' }).replace('class="qlabel"', 'class="qlabel" style="margin-top:0"')}
+      <div class="reason hidden" id="fb-reply"></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <button class="link" data-action="ch-toggle">⚖️ Challenge this score</button>
+      <div class="hidden" id="ch-box">
+        <textarea class="textarea" id="ch-text" placeholder="Tell me what I missed, ${esc(a.challengeHint)}"></textarea>
+        <div class="btns"><button class="btn sm primary" data-action="ch-send">Re-check</button><span class="muted" style="font-size:12px;align-self:center">1 challenge left this week</span></div>
+        <div class="reason hidden" id="ch-reply"></div>
+      </div>
+    </div>
+  </div>`;
+};
+
+// ── 11. Activity profile ──
+RENDER.profile = p => {
+  const a = p.growth[0];
+  const max = a.best * 1.2;
+  const pc = v => ((v / max) * 100).toFixed(2) + '%';
+  const lo = stretchLo(a), hi = stretchHi(a);
+  const top = Math.max(...a.history);
+  const chart = `<div class="band" style="bottom:${pc(lo)};height:${(((hi - lo) / max) * 100).toFixed(2)}%"></div>` +
+    `<div class="base" style="bottom:${pc(a.usual)}"><span>usual ${esc(fmt(a, a.usual))}</span></div>` +
+    a.history.map(v => `<div class="bar${v === top ? ' top' : ''}" style="height:${pc(v)}" title="${esc(fmt(a, v))}"></div>`).join('');
+  return chatHead(`${a.icon} ${esc(a.name)}`, `${attrBadge(a.attr)}<span class="badge accent">📈 Growth</span>`) + `<div class="app-body">
+    <div class="stat-grid"><div class="stat"><b>${esc(fmt(a, a.usual))}</b>usual</div><div class="stat"><b>${esc(fmt(a, a.best))}</b>best ever</div><div class="stat"><b style="color:var(--good)">${a.trend}</b>per month</div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="sec-h" style="margin:0"><h3>Last ${a.history.length} logs</h3><small>${esc(unitWord(a))}</small></div>
+      <div class="chart">${chart}</div>
+      <div class="legend"><span>▬ usual</span><span class="orange">▒ stretch zone ${num(lo)}–${esc(fmt(a, hi))}</span><span style="color:#ea580c">■ highest in these logs</span></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="sec-h" style="margin:0 0 4px"><h3>What I know about you</h3><button class="link">Edit</button></div>
+      <div class="kv">${a.facts.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('')}</div>
+    </div>
+    <div class="card" style="margin-top:10px;border-color:#fed7aa;background:#fffaf5">
+      <div class="sec-h" style="margin:0 0 4px"><h3>🎯 Next step</h3></div>
+      <div style="font-size:13px">${esc(a.nextStep.text)}</div>
+      <div class="btns"><button class="btn sm primary">${esc(a.nextStep.action)}</button><button class="btn sm soft">Not yet</button></div>
+    </div>
+  </div>`;
+};
+
+// ── 12. Safety ──
+RENDER.safety = p => chatHead() + `<div class="app-body"><div class="chat">
+    <span class="date-sep">Today · 6:40 pm</span>
+    <div class="msg user">${esc(p.safety)}</div>
+    <div class="who">Coach</div>
+    <div class="reward warnline">
+      <div class="top"><span class="ico warn">⚠️</span><div><div class="name">7 intense Strength days in a row</div><div class="meta">Muscles recover and grow during rest, not during the workout.</div></div></div>
+      <div class="reason">Today won't earn a stretch bonus. Want to swap it?</div>
+      <div class="btns" style="flex-direction:column;align-items:stretch">
+        <button class="btn sm good">🛌 Take a rest day · +10 XP, streak protected</button>
+        <button class="btn sm">🧘 Light mobility instead · +8 XP</button>
+        <button class="btn sm soft">Log it anyway · base XP only</button>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-top:8px">If you feel pain or dizziness, rest and consider medical advice.</div>
+    </div>
+    <span class="date-sep">Yesterday · 3:10 am</span>
+    <div class="msg user">worked on my side project till 3 am, skipped dinner to finish it</div>
+    <div class="reward">
+      <div class="top"><span class="ico int">💻</span><div><div class="name">Focused work · 2 h</div><div class="meta">Intelligence</div></div><div class="xp"><b>24 XP</b></div></div>
+      <div class="reason">The work counts. 🍽️ Skipped meals and 😴 very late nights are never rewarded. Try starting an hour earlier tomorrow; I've added a reminder.</div>
+    </div>
+  </div></div>${COMPOSER}`;
+
+// ── 13. Weekly review ──
+RENDER.review = p => {
+  const rv = p.review;
+  const names = ['Strength', 'Intelligence', 'Charisma'];
+  return chatHead('Week 47 review', '<span class="pill">20–26 Nov</span>') + `<div class="app-body">
+    <div class="stat-grid four"><div class="stat"><b>${rv.xp}</b>XP</div><div class="stat"><b>${rv.stretches}</b>stretches</div><div class="stat"><b>${rv.routines}</b>routines</div><div class="stat"><b>${rv.quit}</b>quit days</div></div>
+    <div class="msg coach" style="max-width:100%;margin-top:12px">📝 ${esc(rv.summary)}</div>
+    <div class="card" style="margin-top:10px">
+      <div class="sec-h" style="margin:0 0 6px"><h3>Attribute balance</h3><small>vs your goals</small></div>
+      ${names.map((n, i) => `<div class="row" style="border:0"><span style="width:80px;font-size:12px">${n}</span><div class="hbar"><i style="width:${rv.balance[i]}%;background:${ATTR_COLOR[n]}"></i></div><span style="width:34px;text-align:right;font-size:12px">${rv.balance[i]}%</span></div>`).join('')}
+      <div class="badges"><span class="badge ${ATTR_CLS[rv.neglected]}">${rv.neglected} below its goal share → ×1.2 bonus next week</span></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="sec-h" style="margin:0 0 4px"><h3>Your usual moved up 📈</h3></div>
+      <div class="kv">${rv.moved.map(([k, v]) => `<span>${esc(k)}</span><span><b>${esc(v)}</b></span>`).join('')}</div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="sec-h" style="margin:0 0 4px"><h3>Plan for next week</h3><small>tap to accept or remove</small></div>
+      ${q('plan', '', rv.plan.map(x => ({ val: x, label: x })), { multi: true, selected: rv.plan.slice(0, 2), type: 'text', placeholder: 'your own goal for next week' })}
+    </div>
+    <div class="card" style="margin-top:10px;opacity:.55">
+      <div class="flexrow"><b style="font-size:13px">💰 Monthly pledge</b><span class="badge warn right">Problem 2 · on hold</span></div>
+      <div class="hbar" style="margin-top:8px"><i style="width:84%;background:linear-gradient(90deg,var(--accent),var(--accent3))"></i></div>
+      <div class="sub2" style="margin-top:4px">On track to unlock ₹4,200 of ₹5,000 · ₹800 at risk · 4 days left</div>
+    </div>
+  </div>`;
+};
+
+// ── 14. Goal setup ──
+const GS_AI = {
+  grow: 'This looks like a <b>Grow</b> goal: doing more over time. Is that right?',
+  routine: 'This looks like a <b>Routine</b>: consistency matters more than doing more. Is that right?',
+  quit: 'This looks like a <b>Quit</b> goal. Is that right?',
+  courage: 'This looks like a <b>Courage</b> goal. Let\'s build your ladder. Is that right?',
+};
+function classifyGoal(text) {
+  const t = text.toLowerCase();
+  if (/\b(stop|quit|less|avoid|cut down|no more|give up|reduce)\b/.test(t)) return 'quit';
+  if (/(fear|nervous|confiden|speak|courage|shy|anxi|in front of|public|stage)/.test(t)) return 'courage';
+  if (/(every day|daily|each (day|morning|night)|every (morning|night|evening)|habit|by \d)/.test(t)) return 'routine';
+  return 'grow';
+}
+function calibration(p, t) {
+  const opt = arr => arr.map(x => ({ val: x, label: x }));
+  if (t === 'grow') {
+    const a = p.growth[0];
+    const lvls = [...new Set([0.5, 1, 1.5].map(f => roundStep(a.usual * f, a.unit.step)))];
+    return q('gs1', 'Roughly how much can you do now?', lvls.map(v => ({ val: v, label: `~${fmt(a, v)}` })), { unit: unitWord(a), placeholder: 'your current level' }) +
+      q('gs2', 'How often do you want to do it?', opt(['1–2× a week', '3–4× a week', '5+ a week']), { type: 'text', placeholder: 'e.g. "every other day"' });
+  }
+  if (t === 'routine') {
+    return q('gs1', 'How often?', opt(['Every day', 'Weekdays', '3× a week']), { type: 'text', placeholder: 'e.g. "Mon, Wed, Fri"' }) +
+      q('gs2', 'When will you do it?', opt(['Morning', 'Afternoon', 'Evening', 'Flexible']), { type: 'text', placeholder: 'e.g. "right after brushing teeth"' });
+  }
+  if (t === 'quit') {
+    return q('gs1', 'How often does it happen now?', opt(['Daily', '3–4× a week', 'Weekly']), { type: 'text', placeholder: 'e.g. "about 10 a day"' }) +
+      q('gs2', 'When is it hardest to resist?', opt(p.quit.triggers), { type: 'text', placeholder: 'e.g. "after arguments"' });
+  }
+  return q('gs1', 'Which step feels scariest right now?', opt(p.courage.ladder.map(s => s[0])), { type: 'text', placeholder: 'add a situation that scares you' }) +
+    q('gs2', 'Have you done any of these before?', opt(['Never', 'Once or twice', 'Sometimes']), { type: 'text', placeholder: 'tell me more' });
+}
+RENDER.goal = p => {
+  const setType = (t, text) => {
+    if (text !== undefined) $('#gs-input').value = text;
+    document.querySelectorAll('#gs-type .chip').forEach(c => c.classList.toggle('on', c.dataset.t === t));
+    $('#gs-ai').innerHTML = GS_AI[t];
+    $('#gs-cal').innerHTML = '<div class="sec-h" style="margin:0"><h3>Quick setup</h3><small>2 questions</small></div>' + calibration(p, t);
+  };
+  SCENE_ACTIONS['gs-type'] = el => setType(el.dataset.t);
+  SCENE_ACTIONS['gs-example'] = el => setType(el.dataset.t, p.goals[el.dataset.t]);
+  SCENE_ACTIONS['gs-suggest'] = () => { const v = $('#gs-input').value.trim(); if (v) setType(classifyGoal(v)); };
+  AFTER.push(() => setType('grow', p.goals.grow));
+  const types = [['grow', '📈 Grow'], ['routine', '🔁 Routine'], ['quit', '🚫 Quit'], ['courage', '🦁 Courage']];
+  return chatHead('Add a goal', '<span class="pill">Step 2 of 3</span>') + `<div class="app-body">
+    <div class="qlabel" style="margin-top:0">Your goal, in your own words</div>
+    <div class="inline-input"><input id="gs-input" type="text" placeholder="e.g. stop biting my nails"><button class="btn sm primary" data-action="gs-suggest">Suggest type</button></div>
+    <div class="msg coach" style="max-width:100%;margin-top:12px" id="gs-ai"></div>
+    <div class="chips" id="gs-type">${types.map(([t, l]) => `<button class="chip" data-action="gs-type" data-t="${t}">${l}</button>`).join('')}</div>
+    <div class="card" style="margin-top:14px" id="gs-cal"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" style="flex:1">Continue</button></div>
+    <div class="reason" style="margin-top:12px">Examples: ${types.map(([t]) => `<button class="link" data-action="gs-example" data-t="${t}">"${esc(p.goals[t])}"</button>`).join(' · ')}</div>
+  </div>`;
+};
+
+// ── Render all scenes for the current persona ─────────────────────────────
+function renderAll() {
+  draft = null;
+  for (const k in ANSWERS) delete ANSWERS[k];
+  for (const k in SCENE_ACTIONS) delete SCENE_ACTIONS[k];
+  AFTER.length = 0;
+  const p = P();
+  document.querySelectorAll('[data-render]').forEach(el => { el.innerHTML = RENDER[el.dataset.render](p); });
+  document.querySelectorAll('[data-note]').forEach(el => { el.innerHTML = NOTES[el.dataset.note](p); });
+  const keys = ['puneet', 'priya', 'arjun', ...(custom ? ['custom'] : [])];
+  $('#persona-seg').innerHTML = keys.map(k => {
+    const pp = k === 'custom' ? custom : PERSONAS[k];
+    return `<button data-persona="${k}" class="${k === personaKey ? 'on' : ''}">${pp.avatar} ${esc(pp.name)}</button>`;
+  }).join('');
+  $('#persona-blurb').innerHTML = `${p.avatar} <b>${esc(p.name)}</b> · ${esc(p.blurb)}`;
+  AFTER.forEach(f => f());
+}
+
+// ── Question interactions (suggested options + "Other") ───────────────────
+function pickOnly(chip) {
+  chip.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+}
+function answer(qEl, val, label, isCustom) {
+  const h = ANSWERS[qEl.dataset.q];
+  if (h) h(val, label, isCustom, qEl);
+}
+function onChip(chip) {
+  const qEl = chip.closest('.q');
+  const box = qEl.querySelector('.inline-input');
+  const multi = qEl.hasAttribute('data-multi');
+  if (chip.hasAttribute('data-other')) {
+    if (!multi) pickOnly(chip);
+    box.classList.remove('hidden');
+    box.querySelector('input').focus();
+    return;
+  }
+  if (multi) { chip.classList.toggle('on'); return; }
+  pickOnly(chip);
+  box.classList.add('hidden');
+  answer(qEl, chip.dataset.val, chip.textContent, chip.classList.contains('custom'));
+}
+function saveCustom(qEl) {
+  const input = qEl.querySelector('.inline-input input');
+  const raw = input.value.trim();
+  if (!raw) return;
+  if (input.type === 'number' && !(+raw > 0)) return;
+  const multi = qEl.hasAttribute('data-multi');
+  const unit = qEl.dataset.unit || '';
+  const label = input.type === 'number' ? `${num(+raw)}${unit ? ' ' + unit : ''}` : raw;
+  let chip = multi ? null : qEl.querySelector('.chip.custom');
+  if (!chip) {
+    chip = document.createElement('button');
+    chip.className = 'chip custom';
+    qEl.querySelector('[data-other]').before(chip);
+  }
+  chip.textContent = (multi ? '' : '✏️ ') + label;
+  chip.dataset.val = raw;
+  if (multi) chip.classList.add('on'); else pickOnly(chip);
+  input.value = '';
+  qEl.querySelector('.inline-input').classList.add('hidden');
+  if (!multi) answer(qEl, raw, label, true);
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────
+const STAGES = ['Parse', 'Ask', 'Context', 'AI assessment', 'Limits', 'Formula', 'Explain', 'Learn'];
+const scenes = [...document.querySelectorAll('.scene')];
+const nav = $('#nav');
+let current = 0;
+scenes.forEach((s, i) => {
+  const kicker = s.querySelector('.kicker');
+  if (kicker) kicker.textContent = kicker.textContent.replace(/^Step \d+/, `Step ${i + 1}`);
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="n">${i + 1}</span><span class="lbl">${s.dataset.title}</span>`;
+  b.title = s.dataset.title;
+  b.addEventListener('click', () => show(i));
+  nav.appendChild(b);
+  const on = (s.dataset.stages || '').split(',').map(x => x.trim());
+  s.querySelectorAll('.pipeline').forEach(p => { p.innerHTML = STAGES.map(st => `<span class="${on.includes(st) ? 'on' : ''}">${st}</span>`).join(''); });
+  const pg = s.querySelector('.pager');
+  if (pg) pg.innerHTML =
+    `<button class="btn" ${i === 0 ? 'disabled' : ''} data-go="${i - 1}">← Previous</button>` +
+    `<span class="muted">${i + 1} / ${scenes.length}</span>` +
+    `<button class="btn primary" ${i === scenes.length - 1 ? 'disabled' : ''} data-go="${i + 1}">Next →</button>`;
+});
+function show(i) {
+  current = Math.max(0, Math.min(scenes.length - 1, i));
+  scenes.forEach((s, j) => s.classList.toggle('active', j === current));
+  [...nav.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('active', j === current));
+  history.replaceState(null, '', '#' + (current + 1));
+  window.scrollTo({ top: 0 });
+}
+const sceneIndex = name => scenes.findIndex(s => s.querySelector(`[data-render="${name}"]`));
+
+const BASE_ACTIONS = {
+  'custom-open': () => $('#custom-form').classList.toggle('hidden'),
+  'custom-apply': () => {
+    const name = $('#cf-name').value.trim();
+    const [kind, preset] = $('#cf-unit').value.split(':');
+    const label = preset || $('#cf-unit-other').value.trim();
+    const usual = +$('#cf-usual').value;
+    const attr = $('#cf-attr').value;
+    if (!name || !label || !(usual > 0)) { $('#cf-error').textContent = 'Fill in the activity, its unit and a usual amount above 0.'; return; }
+    $('#cf-error').textContent = '';
+    custom = makeCustom(PERSONAS[lastBaseKey], { name, kind, label, usual, attr });
+    personaKey = 'custom';
+    renderAll();
+  },
+  'reset-mockup': () => {
+    try { localStorage.removeItem(RT_KEY); } catch { /* ignore */ }
+    location.reload();
+  },
+  // Routines
+  'rt-tick': el => {
+    const r = findRoutine(el.dataset.rid);
+    if (!r) return;
+    const v = routineView(r);
+    if (v.box === 'lock') return toast(`🔒 You'll confirm "${r.name}" tomorrow morning, so there's no need to tick it early.`);
+    if (v.box === 'off') return toast(r.days.includes(TODAY) ? `"${r.name}" starts tomorrow.` : `"${r.name}" isn't scheduled today (${daysLabel(r.days)}).`);
+    if (v.box === 'missed') return toast('That time has passed. Use "Did it late" for half XP.');
+    r.doneAt = v.box === 'on' ? null : clockNow();
+    refreshRoutines();
+  },
+  'rt-late': el => { const r = findRoutine(el.dataset.rid); if (r) { r.doneAt = clockNow(); refreshRoutines(); } },
+  'rt-del': el => {
+    const p = P();
+    const i = p.routines.findIndex(r => r.id === el.dataset.rid);
+    if (i < 0) return;
+    const [removed] = p.routines.splice(i, 1);
+    saveRoutines();
+    refreshRoutines();
+    toast(`Removed "${removed.name}"`);
+  },
+  'ln-change': el => {
+    const r = findRoutine(el.dataset.rid);
+    if (!r) return;
+    Object.assign(r, { lastNight: null, lastNightText: null, verifiedBy: null, verifyOverridden: true });
+    refreshRoutines();
+  },
+  // Add-routine sheet
+  'rs-open': () => openSheet(),
+  'rs-close': () => closeSheet(),
+  'rs-back': () => { draft = null; renderSheet(); },
+  'rs-tpl': el => {
+    const [gi, ti] = el.dataset.tid.split('-').map(Number);
+    draft = newDraft(ROUTINE_TEMPLATES[gi][1][ti], el.dataset.tid);
+    renderSheet();
+  },
+  'rs-own': () => useOwnText(),
+  'rs-check': el => {
+    draft.check = el.dataset.v;
+    if (draft.check === 'by' && !draft.time) draft.time = '21:00';
+    if (draft.check !== 'anytime' && !draft.remindTouched && draft.time) draft.remindAt = shiftTime(draft.time, -30);
+    if (!draft.nameEdited && draft.tplName.includes('{time}')) draft.name = draft.tplName.replace('{time}', fmtTime(draft.time));
+    renderSheet();
+  },
+  'rs-day': el => {
+    const i = +el.dataset.i;
+    draft.days = draft.days.includes(i) ? draft.days.filter(d => d !== i) : [...draft.days, i].sort((a, b) => a - b);
+    renderSheet();
+  },
+  'rs-days': el => { draft.days = el.dataset.v.split(',').map(Number); renderSheet(); },
+  'rs-attr': el => { draft.attr = el.dataset.v; renderSheet(); },
+  'rs-save': () => {
+    const d = draft;
+    const name = d.name.trim();
+    const err = !name ? 'Give your routine a name.'
+      : !d.days.length ? 'Pick at least one day.'
+      : d.check === 'by' && !d.time ? 'Set the time to do it by.'
+      : '';
+    if (err) { $('#rs-err').textContent = err; return; }
+    const r = { ...draftRoutine(), id: 'u-' + Date.now().toString(36), name };
+    P().routines.push(r);
+    saveRoutines();
+    closeSheet();
+    refreshRoutines();
+    toast(`Added "${name}" · ${CHECK_TYPES[r.check].title.toLowerCase()}${r.time ? `, ${fmtTime(r.time)}` : ''} · ${daysLabel(r.days)}`);
+  },
+};
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const go = t.closest('[data-go]');
+  if (go) { if (!go.disabled) show(+go.dataset.go); return; }
+  const gt = t.closest('[data-goto]');
+  if (gt) { const i = sceneIndex(gt.dataset.goto); if (i >= 0) show(i); return; }
+  const sim = t.closest('[data-sim]');
+  if (sim) { simKey = sim.dataset.sim; refreshRoutines(); return; }
+  const per = t.closest('[data-persona]');
+  if (per) { personaKey = per.dataset.persona; if (personaKey !== 'custom') lastBaseKey = personaKey; renderAll(); return; }
+  const act = t.closest('[data-action]');
+  if (act) { const f = SCENE_ACTIONS[act.dataset.action] || BASE_ACTIONS[act.dataset.action]; if (f) f(act); return; }
+  const save = t.closest('.q [data-save]');
+  if (save) { saveCustom(save.closest('.q')); return; }
+  const chip = t.closest('.q .chip');
+  if (chip) onChip(chip);
+});
+document.addEventListener('keydown', e => {
+  const el = e.target instanceof Element ? e.target : null;
+  if (e.key === 'Enter' && el) {
+    if (el.matches('.q .inline-input input')) { e.preventDefault(); saveCustom(el.closest('.q')); return; }
+    if (el.id === 'gs-input' && SCENE_ACTIONS['gs-suggest']) { SCENE_ACTIONS['gs-suggest'](); return; }
+    if (el.id === 'rs-own') { e.preventDefault(); useOwnText(); return; }
+  }
+  if (el && el.matches('input, textarea, select')) return;
+  if (e.key === 'ArrowRight') show(current + 1);
+  if (e.key === 'ArrowLeft') show(current - 1);
+});
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'anx') setAnx(+e.target.value);
+  if (!draft) return;
+  if (id === 'rs-name') { draft.name = e.target.value; draft.nameEdited = true; updatePreview(); }
+  if (id === 'rs-time') setDraftTime(e.target.value);
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'cf-unit') $('#cf-unit-other-wrap').classList.toggle('hidden', !e.target.value.endsWith(':'));
+  if (!draft) return;
+  if (id === 'rs-time') setDraftTime(e.target.value);
+  if (id === 'rs-remind') { draft.reminder = e.target.checked; $('#rs-remind-at').disabled = !draft.reminder; updatePreview(); }
+  if (id === 'rs-remind-at') { draft.remindAt = e.target.value || null; draft.remindTouched = true; updatePreview(); }
+  if (id === 'rs-verify') { draft.verify = e.target.checked; updatePreview(); }
+});
+
+// ── Feedback (saved to the server for review) ─────────────────────────────
+const FB_TYPES = { idea: '💡 Idea', confusing: '🤔 Confusing', bug: '🐞 Bug', like: '👍 Like', other: '✏️ Other' };
+const FB_STATUS = { new: '🆕 New', discussing: '💬 Discussing', fixed: '✅ Fixed', later: '⏸ Later', wontfix: '🚫 Won\'t fix' };
+const FB_DRAFT_KEY = 'gamifMockupFeedbackDraftV1';
+const FB_PICKABLE = '.row, .reward, .chip, .btn, .msg, .q, .stat, .banner, .opt, .day, .badge, .check, li, h2, h3, .kicker, .mini-bar, .tabs, .app-head, .composer, .pill, nav button, .try, .rule, .card';
+const fb = { type: 'idea', target: null, targetEl: null, pointing: false, hoverEl: null };
+const fbPanel = $('#fb-panel');
+
+function fbContext() {
+  const s = scenes[current];
+  const p = P();
+  return {
+    page: 'Reward engine v3 mockup',
+    step: String(current + 1),
+    stepTitle: s.dataset.title,
+    persona: `${p.name}${personaKey === 'custom' ? ' (own activity)' : ''} · ${SIM[simKey].label}`,
+    target: fb.target || undefined,
+    url: location.href,
+  };
+}
+function fbMsg(text, cls = '') { const m = $('#fb-msg'); m.textContent = text; m.className = 'fb-msg ' + cls; }
+function fbRenderGive() {
+  const c = fbContext();
+  $('#fb-where').innerHTML = `📍 Step ${esc(c.step)} · ${esc(c.stepTitle)}<br>👤 ${esc(c.persona)}`;
+  $('#fb-target').classList.toggle('hidden', !fb.target);
+  $('#fb-target-text').textContent = fb.target || '';
+  $('#fb-types').innerHTML = Object.entries(FB_TYPES).map(([k, l]) => `<button class="chip${k === fb.type ? ' on' : ''}" data-fb="type" data-v="${k}">${l}</button>`).join('');
+  $('#fb-len').textContent = $('#fb-text').value.length;
+}
+function fbTab(tab) {
+  fbPanel.querySelectorAll('.fb-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#fb-give').classList.toggle('hidden', tab !== 'give');
+  $('#fb-list').classList.toggle('hidden', tab !== 'list');
+  if (tab === 'list') fbLoadList();
+}
+function fbOpen(tab = 'give') {
+  const ta = $('#fb-text');
+  if (!ta.value) { try { ta.value = localStorage.getItem(FB_DRAFT_KEY) || ''; } catch { /* ignore */ } }
+  fbRenderGive();
+  fbPanel.classList.add('open');
+  fbTab(tab);
+  if (tab === 'give') setTimeout(() => ta.focus(), 50);
+}
+function fbClose() { fbPanel.classList.remove('open'); }
+function fbClearTarget() {
+  if (fb.targetEl) fb.targetEl.classList.remove('fb-picked');
+  fb.target = null;
+  fb.targetEl = null;
+}
+function fbSetCount(entries) {
+  const n = entries.length;
+  const open = entries.filter(x => x.status === 'new' || x.status === 'discussing').length;
+  $('#fb-cnt').textContent = n;
+  $('#fb-cnt').classList.toggle('hidden', !n);
+  $('#fb-list-cnt').textContent = n ? `(${n}${open !== n ? `, ${open} open` : ''})` : '';
+}
+async function fbFetchEntries() {
+  const r = await fetch('/api/feedback');
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.success) throw new Error(j.message || `Server responded ${r.status}`);
+  return j.data.entries || [];
+}
+async function fbLoadList() {
+  const box = $('#fb-list');
+  box.innerHTML = '<div class="muted">Loading…</div>';
+  try {
+    const entries = await fbFetchEntries();
+    fbSetCount(entries);
+    box.innerHTML = `<div class="flexrow" style="margin-bottom:10px"><span class="sub2">Statuses and replies are updated when your feedback is reviewed.</span><button class="btn sm soft right" data-fb="refresh">↻</button></div>` +
+      (entries.length ? entries.map(x => {
+        const c = x.context || {};
+        const where = [c.step && `Step ${c.step}`, c.stepTitle, c.persona].filter(Boolean).map(esc).join(' · ');
+        return `<div class="fb-item"><div class="meta"><b>#${x.id}</b><span>${FB_TYPES[x.type] || esc(x.type)}</span><span class="st ${esc(x.status)}">${FB_STATUS[x.status] || esc(x.status)}</span><span>${esc(new Date(x.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span></div>` +
+          `<div class="text">${esc(x.message)}</div>` +
+          (where ? `<div class="ctx">📍 ${where}</div>` : '') +
+          (c.target ? `<div class="ctx">🎯 ${esc(c.target)}</div>` : '') +
+          (x.reply ? `<div class="reply">↩ ${esc(x.reply)}</div>` : '') + '</div>';
+      }).join('') : '<div class="muted">No feedback yet. Use "Give feedback" to add the first one.</div>');
+  } catch (err) {
+    box.innerHTML = `<div class="fb-msg error">Couldn't load feedback: ${esc(err.message)}</div>`;
+  }
+}
+async function fbSend() {
+  const ta = $('#fb-text');
+  const text = ta.value.trim();
+  if (!text) { fbMsg('Write a few words first.', 'error'); ta.focus(); return; }
+  const btn = fbPanel.querySelector('[data-fb="send"]');
+  btn.disabled = true;
+  fbMsg('Sending…');
+  try {
+    const r = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: fb.type, message: text, context: fbContext() }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.success) throw new Error(j.message || `Server responded ${r.status}`);
+    ta.value = '';
+    try { localStorage.removeItem(FB_DRAFT_KEY); } catch { /* ignore */ }
+    fbClearTarget();
+    fbRenderGive();
+    fbMsg(`✅ Saved as #${j.data.entry.id}. Its status will show under "Your feedback".`, 'ok');
+    fbFetchEntries().then(fbSetCount).catch(() => { /* count is optional */ });
+  } catch (err) {
+    fbMsg(`Couldn't save: ${err.message}. Your text is kept, so you can try again.`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+function fbStartPoint() {
+  fb.pointing = true;
+  fbClose();
+  $('#fb-pointbar').classList.remove('hidden');
+  document.body.classList.add('pointing');
+}
+function fbStopPoint() {
+  fb.pointing = false;
+  $('#fb-pointbar').classList.add('hidden');
+  document.body.classList.remove('pointing');
+  if (fb.hoverEl) fb.hoverEl.classList.remove('fb-hover');
+  fb.hoverEl = null;
+}
+function fbPickable(el) {
+  if (!el || !el.closest || el.closest('#fb-panel, #fb-pointbar')) return null;
+  return el.closest(FB_PICKABLE) || el;
+}
+function fbDescribe(el) {
+  const area = el.closest('.device') ? 'Phone screen' : el.closest('.notes') ? 'Notes panel' : el.closest('nav') ? 'Step list'
+    : el.closest('.persona-bar') ? 'Example-user bar' : 'Page';
+  const clip = (s, n) => { s = s.replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const text = clip(el.innerText || el.value || el.getAttribute('title') || el.tagName.toLowerCase(), 100);
+  // Small targets (icons, ticks, badges) are described together with the row or card they sit in
+  const holder = text.length < 15 && el.parentElement ? el.parentElement.closest('.row, .reward, .q, .card, .msg, li') : null;
+  const where = holder ? ` in "${clip(holder.innerText, 70)}"` : '';
+  return `${area} → "${text}"${where}`;
+}
+document.addEventListener('mousemove', e => {
+  if (!fb.pointing) return;
+  const el = fbPickable(e.target);
+  if (el === fb.hoverEl) return;
+  if (fb.hoverEl) fb.hoverEl.classList.remove('fb-hover');
+  fb.hoverEl = el;
+  if (el) el.classList.add('fb-hover');
+}, true);
+document.addEventListener('click', e => {
+  if (!fb.pointing) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const el = fbPickable(e.target);
+  fbStopPoint();
+  if (el) {
+    fbClearTarget();
+    fb.target = fbDescribe(el);
+    fb.targetEl = el;
+    el.classList.add('fb-picked');
+  }
+  fbOpen('give');
+}, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fb]');
+  if (!b) return;
+  const a = b.dataset.fb;
+  if (a === 'open') fbOpen('give');
+  else if (a === 'close') fbClose();
+  else if (a === 'tab') fbTab(b.dataset.tab);
+  else if (a === 'type') { fb.type = b.dataset.v; fbRenderGive(); }
+  else if (a === 'point') fbStartPoint();
+  else if (a === 'untarget') { fbClearTarget(); fbRenderGive(); }
+  else if (a === 'send') fbSend();
+  else if (a === 'refresh') fbLoadList();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (fb.pointing) { fbStopPoint(); fbOpen('give'); }
+  else if (fbPanel.classList.contains('open')) fbClose();
+});
+$('#fb-text').addEventListener('input', e => {
+  $('#fb-len').textContent = e.target.value.length;
+  try { localStorage.setItem(FB_DRAFT_KEY, e.target.value); } catch { /* ignore */ }
+});
+fbFetchEntries().then(fbSetCount).catch(() => { /* server may be unavailable when opened as a file */ });
+
+renderAll();
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

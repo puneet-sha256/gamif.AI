@@ -15,6 +15,7 @@ import {
   submitCatalogFeedback
 } from './src/server/routes/userRoutes'
 import { healthCheck } from './src/server/routes/healthRoutes'
+import { submitFeedback, listFeedback } from './src/server/routes/feedbackRoutes'
 import {
   generateTasks,
   analyzeDailyActivity,
@@ -125,6 +126,10 @@ app.post('/api/ai/intake/confirm', confirmIntake)
 
 // Catalog feedback (Milestone 1D)
 app.post('/api/user/catalog/feedback', submitCatalogFeedback)
+
+// Design feedback from prototypes (docs/mockups)
+app.post('/api/feedback', submitFeedback)
+app.get('/api/feedback', listFeedback)
 
 // -----------------------------
 //  Serve built frontend (Vite dist)
