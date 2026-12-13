@@ -718,6 +718,22 @@ export const undoEvent = revampAction(({ user, revamp, body }) => {
 
 // ─── AI: coach and goal setup ──────────────────────────────────────────────
 
+// Per-user hourly AI budget; past it, the offline heuristics answer instead (in-memory, single instance)
+const AI_LIMITS = { coach: 60, suggest: 30 } as const
+const AI_WINDOW_MS = 60 * 60 * 1000
+const aiCalls = new Map<string, number[]>()
+
+function takeAiBudget(userId: string, kind: keyof typeof AI_LIMITS): boolean {
+  const key = `${kind}:${userId}`
+  const now = Date.now()
+  const recent = (aiCalls.get(key) ?? []).filter(t => now - t < AI_WINDOW_MS)
+  const allowed = recent.length < AI_LIMITS[kind]
+  if (allowed) recent.push(now)
+  else logger.warn(`AI ${kind} limit reached for user ${userId}; using heuristics`)
+  aiCalls.set(key, recent)
+  return allowed
+}
+
 export async function coachMessage(req: Request, res: Response) {
   try {
     const body = (req.body ?? {}) as Record<string, unknown>
@@ -725,7 +741,7 @@ export async function coachMessage(req: Request, res: Response) {
     const user = await authenticate(body.sessionId)
     const message = text(body.text, 'text', 1500)
     const revamp = loadRevamp(user, clock.date)
-    const result = await parseCoachMessage(revamp, message, clock.date)
+    const result = await parseCoachMessage(revamp, message, clock.date, takeAiBudget(user.id, 'coach'))
     res.json(createSuccessResponse('Understood', result))
   } catch (error) {
     respondError(res, error)
@@ -744,7 +760,7 @@ export async function suggestGoal(req: Request, res: Response) {
       ...(revamp?.goals.map(g => g.title) ?? []),
       ...(revamp?.routines.map(r => E.fillTime(r.title, r.time)) ?? []),
     ]
-    const result = await suggestGoals(goalText, existing, fromProfile)
+    const result = await suggestGoals(goalText, existing, fromProfile, takeAiBudget(user.id, 'suggest'))
     res.json(createSuccessResponse('Suggestions ready', result))
   } catch (error) {
     respondError(res, error)

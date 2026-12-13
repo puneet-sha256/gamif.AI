@@ -32,7 +32,8 @@ export const SESSION_XP = 20
 export const ROUTINE_XP = 5
 export const SHARDS_PER_XP = 2
 export const STREAK_DECAY = 0.65
-export const MAX_EVENTS = 2000
+// Keeps the Cosmos `revamp` sub-document well under its 2 MB item limit (~600 bytes per event)
+export const MAX_EVENTS = 1000
 export const MORNING_STARTS_AT = '04:00'
 export const SCALE_MIN = 0.7
 export const SCALE_MAX = 1.3

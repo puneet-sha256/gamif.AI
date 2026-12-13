@@ -132,12 +132,12 @@ function sanitizeSuggestion(raw: Raw): GoalSuggestion | null {
 export async function suggestGoals(
   text: string,
   existing: string[],
-  multiple: boolean
+  multiple: boolean,
+  allowAI = true
 ): Promise<{ suggestions: GoalSuggestion[]; usedAI: boolean }> {
-  const result = await azureAIService.generateCompletion(
-    AIPromptType.REVAMP_GOAL_SETUP,
-    JSON.stringify({ text, multiple, existing })
-  )
+  const result = allowAI
+    ? await azureAIService.generateCompletion(AIPromptType.REVAMP_GOAL_SETUP, JSON.stringify({ text, multiple, existing }))
+    : { success: false, error: 'hourly AI limit reached', data: undefined }
   if (result.success && result.data) {
     const parsed = parseJson(result.data.content)
     const raw = Array.isArray(parsed?.suggestions) ? (parsed.suggestions as Raw[]) : []
@@ -221,7 +221,7 @@ function sanitizeCoachPart(revamp: RevampData, raw: Raw): CoachProposal | null {
   return { ...base, kind: 'unknown', title: understood, emoji: '❔', attribute: 'Strength' }
 }
 
-export async function parseCoachMessage(revamp: RevampData, text: string, date: string): Promise<CoachResponse> {
+export async function parseCoachMessage(revamp: RevampData, text: string, date: string, allowAI = true): Promise<CoachResponse> {
   const input = {
     message: text,
     growth_goals: revamp.goals
@@ -235,7 +235,9 @@ export async function parseCoachMessage(revamp: RevampData, text: string, date: 
       .filter((g): g is CourageGoal => g.kind === 'courage')
       .map(g => ({ id: g.id, title: g.title, ladder: g.ladder.map(s => ({ id: s.id, title: s.title })) })),
   }
-  const result = await azureAIService.generateCompletion(AIPromptType.REVAMP_COACH, JSON.stringify(input))
+  const result = allowAI
+    ? await azureAIService.generateCompletion(AIPromptType.REVAMP_COACH, JSON.stringify(input))
+    : { success: false, error: 'hourly AI limit reached', data: undefined }
   let proposals: CoachProposal[] = []
   let usedAI = false
   if (result.success && result.data) {

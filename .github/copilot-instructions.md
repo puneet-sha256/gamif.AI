@@ -147,13 +147,24 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 - Reminders: `/api/reminders/*` (settings, device subscribe/unsubscribe, test,
   and the message the service worker shows)
 
-## Today (reward engine revamp, opt-in)
+## Today (reward engine revamp, live in production)
 
-The revamp turns the mockup into a working **Today** tab. It is behind
-`VITE_ENABLE_REVAMP=true`; with the flag off the app behaves exactly like
-`main`, so E2E tests and production are unaffected. Locally, put the flag in
-the gitignored `.env.development.local` (already present on the Dev Box) and
-restart Vite.
+The revamp turns the mockup into a working **Today** tab. It is controlled by
+the build-time flag `VITE_ENABLE_REVAMP=true`, which `.env.production` sets, so
+production builds ship Today. Local development keeps it off unless the
+gitignored `.env.development.local` sets it (already present on the Dev Box);
+restart Vite after changing it. With the flag off the app behaves like the
+pre-revamp app, which is what the main E2E suite exercises. CI also runs
+`tests/e2e/revamp.spec.ts` with the flag on; run it locally with
+`VITE_ENABLE_REVAMP=true npx playwright test revamp`.
+
+- **Production safeguards:** the AI coach and goal suggestions have a per-user
+  hourly budget (60 and 30 calls) and fall back to the offline heuristics past
+  it; the event log keeps the newest 1,000 events (`MAX_EVENTS`) so the Cosmos
+  `revamp` sub-document stays well under 2 MB; `/api/design-feedback` requires
+  a signed-in session in production (anonymous entries are for local mockups).
+  Reminders need the App Service **Always On** setting, otherwise the
+  scheduler stops while the app idles.
 
 - **No AI tasks:** with the revamp on, the Tasks tab (and its \"Log Daily
   Activities\" flow) is hidden and AI task generation is skipped, both after goals

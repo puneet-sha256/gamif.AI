@@ -69,6 +69,9 @@ async function userForSession(sessionId: unknown): Promise<{ id: string; usernam
   return user ? { id: user.id, username: user.username } : undefined
 }
 
+// Anonymous feedback only comes from the local mockup pages (docs/), which production doesn't serve
+const allowAnonymous = () => process.env.NODE_ENV !== 'production'
+
 export async function submitDesignFeedback(req: Request, res: Response) {
   const { type, message, context, sessionId } = (req.body ?? {}) as { type?: unknown; message?: unknown; context?: unknown; sessionId?: unknown }
 
@@ -82,6 +85,9 @@ export async function submitDesignFeedback(req: Request, res: Response) {
 
   try {
     const user = await userForSession(sessionId)
+    if (!user && !allowAnonymous()) {
+      return res.status(401).json(createErrorResponse(ErrorMessages.INVALID_SESSION))
+    }
     const entry = await enqueueWrite(async () => {
       const entries = await readEntries()
       if (entries.length >= MAX_ENTRIES) {
@@ -113,10 +119,13 @@ export async function submitDesignFeedback(req: Request, res: Response) {
   }
 }
 
-/** With ?sessionId= returns that user's entries; without it, prototype entries (no user) */
+/** With ?sessionId= returns that user's entries; without it (local mockups only), prototype entries (no user) */
 export async function listDesignFeedback(req: Request, res: Response) {
   try {
     const user = await userForSession(req.query.sessionId)
+    if (!user && !allowAnonymous()) {
+      return res.status(401).json(createErrorResponse(ErrorMessages.INVALID_SESSION))
+    }
     await writeQueue.catch(() => undefined)
     const entries = (await readEntries()).filter(e => (user ? e.user?.id === user.id : !e.user))
     entries.sort((a, b) => b.id - a.id)

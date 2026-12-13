@@ -35,6 +35,11 @@ jobs:
       - name: Build and run complete E2E suite
         run: npm run test:release
 
+      - name: Run Today revamp E2E (as shipped, VITE_ENABLE_REVAMP=true)
+        run: npx playwright test revamp
+        env:
+          VITE_ENABLE_REVAMP: 'true'
+
       - name: Upload E2E failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
