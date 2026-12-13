@@ -18,6 +18,42 @@ A **React TypeScript web application** inspired by the "Solo Leveling" anime/man
 - **Persistent Rewards** - Rewards are saved until you're ready to claim them
 - **Batch Claiming** - Claim all pending rewards at once with a single click
 
+### 🔗 **Linked Wishlist Products**
+- **Retailer Links & Share Text** - Paste a URL or the full text copied from Amazon, Flipkart, Meesho, or another shopping app
+- **Automatic Metadata** - Read title, image, current currency price, and retailer from JSON-LD/Open Graph metadata
+- **Shard Conversion** - Convert retailer price to shards with a visible server-controlled rate (default INR rate: ₹10 = 1 shard)
+- **Price Refresh** - Recheck a linked product and update its current price and shard cost
+- **Safe Fallback** - Keep manual wishlist entry when a retailer blocks automated access or omits structured pricing
+
+Shard conversion rates can be overridden with `SHOP_SHARD_RATES`, using
+comma-separated `CURRENCY:RATE` pairs such as `INR:0.1,USD:8.5`. Linked products
+refresh their retailer price before purchase; the stored server price is authoritative.
+Amazon short links are expanded and parsed directly. Flipkart/Meesho share messages
+that include a title and price work even when the retailer blocks server access.
+Link-only blocked or sold-out pages preserve the URL and offer manual completion
+instead of inventing a price.
+
+### 🛡️ **Guilds, Followers & Parties**
+- **Private Player Network** - Search identity-only results, send follow requests, and reveal limited progress profiles only after the recipient accepts
+- **Follow Notifications** - Accept or decline incoming requests, cancel outgoing requests, and request to follow accepted followers back
+- **Connected Profiles** - Open accepted connections in a profile view with level, attributes, XP momentum, streaks, active days, and a recent XP timeline
+- **Party System** - Create a named party, invite allies, accept invitations, leave, or disband as leader
+- **Public Progress** - Party rosters share only player name, username, level, and XP contribution
+- **Cross-Device Persistence** - Social and party state works with file, Cosmos, and migration storage modes
+
+### 💬 **User Feedback**
+- **Bug Reports** - Capture severity, category, reproduction steps, expected behavior, and actual behavior
+- **Feature Requests** - Capture the user problem, expected benefit, and an optional proposed solution
+- **Automatic Context** - Attach authenticated account context and non-sensitive browser diagnostics
+- **Reliable Delivery** - Send structured reports to the project owner through Azure Communication Services
+- **Abuse Protection** - Validate all fields server-side and limit submissions per user
+
+### 🏆 **Seasonal Progression**
+- **Seasonal Boss Campaigns** - Claimed XP deals damage to a quarterly themed boss
+- **Personal Analytics** - Track 30-day XP, active days, current streak, best day, and attribute balance
+- **Achievement Badges** - Automatically unlock milestones for activity, levels, balanced growth, followers, and parties
+- **Built-In Guidance** - Journey and Guild guides complement the expanded first-time onboarding tour
+
 ### 🔥 **Streak System & Multipliers**
 - **Category-Based Streaks** - Track separate streaks for Strength, Intelligence, and Charisma
 - **Daily Streak Requirements** - Earn 10+ XP in a category to maintain/increase its streak
@@ -39,7 +75,7 @@ A **React TypeScript web application** inspired by the "Solo Leveling" anime/man
 - **Progress Tracking** - Real-time level progression with experience bars
 
 ### 📊 **Advanced Dashboard**
-- **Tabbed Interface** - Profile, Tasks & Challenges, Inventory, and Shop sections
+- **Tabbed Interface** - Profile, Tasks, Inventory, Shop, Journey, and Guild sections
 - **Ring Chart Visualization** - Interactive SVG charts showing attribute distribution
 - **Level Progress Display** - Dynamic calculation using `xp_for_level(n) = 100 + Math.floor((n - 1) / 10) * 50`
 - **Responsive Design** - Optimized for desktop, tablet, and mobile devices
@@ -484,9 +520,15 @@ xp_for_level(n) = 100 + Math.floor((n - 1) / 10) * 50
 | `npm run dev` | Start frontend development server |
 | `npm run server` | Start backend API server |
 | `npm run build` | Build for production |
+| `npm run test:e2e` | Run the complete desktop and mobile E2E suite |
+| `npm run test:release` | Build and run all E2E tests required before deployment |
 | `npm run preview` | Preview production build |
 | `npm run lint` | Run ESLint |
 | `npm run dev:full` | Run frontend and backend concurrently |
+
+The Azure deployment job depends on a successful `test:release` run. A failed
+E2E case blocks production deployment and uploads Playwright traces/screenshots
+as workflow artifacts for diagnosis.
 
 ## 🌐 API Documentation
 
@@ -552,6 +594,32 @@ Content-Type: application/json
   "goals": ["string"]
 }
 ```
+
+### **Community Endpoints**
+
+```http
+GET    /api/community/:sessionId
+POST   /api/community/follow
+DELETE /api/community/follow
+POST   /api/community/party/create
+POST   /api/community/party/invite
+POST   /api/community/party/accept
+POST   /api/community/party/leave
+```
+
+Community mutations authenticate with `sessionId` in the request body. Follow and
+invite actions also accept `username`; party creation accepts `name`; accepting an
+invitation accepts `inviteId`.
+
+### **Feedback Endpoint**
+
+```http
+POST /api/feedback
+```
+
+Authenticated bug and feature submissions include structured report details and
+browser diagnostics. The destination address is stored as the
+`FEEDBACK_RECIPIENT_EMAIL` deployment secret and is never accepted from clients.
 
 ### **Experience Management Endpoints**
 

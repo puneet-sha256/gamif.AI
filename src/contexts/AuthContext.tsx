@@ -390,6 +390,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     description?: string
     price: number
     image?: string
+    sourceUrl?: string
+    referenceUrl?: string
   }): Promise<boolean> => {
     
     if (!user) {

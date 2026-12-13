@@ -8,7 +8,12 @@ import type {
   UnclaimedRewards,
   ActivityHistory,
   TaskHistory,
-  CatalogData
+  CatalogData,
+  CommunityUserSnapshot,
+  CommunityIdentity,
+  FollowRequest,
+  Party,
+  PartyInvite
 } from '../../shared/types'
 
 // ─── Cosmos sub-document types ───────────────────────────────────────────────
@@ -27,6 +32,13 @@ export interface ProfileSubDoc {
   profileData?: ProfileData
   goalsData?: GoalsData
   stats?: UserStats
+  following?: CommunityUserSnapshot[]
+  followers?: CommunityIdentity[]
+  receivedFollowRequests?: FollowRequest[]
+  sentFollowRequests?: FollowRequest[]
+  party?: Party
+  partyInvites?: PartyInvite[]
+  feedbackSubmissionTimestamps?: string[]
 }
 
 export interface TasksSubDoc {
@@ -99,6 +111,13 @@ export const FIELD_TO_SUBDOC: Record<string, SubDocType> = {
   profileData: 'profile',
   goalsData: 'profile',
   stats: 'profile',
+  following: 'profile',
+  followers: 'profile',
+  receivedFollowRequests: 'profile',
+  sentFollowRequests: 'profile',
+  party: 'profile',
+  partyInvites: 'profile',
+  feedbackSubmissionTimestamps: 'profile',
 
   // tasks sub-doc
   generatedTasks: 'tasks',

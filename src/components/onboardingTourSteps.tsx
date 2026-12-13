@@ -22,7 +22,8 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
     body: (
       <>
         Everything happens here. Switch tabs at the top, claim rewards from the
-        header, or log out anytime.
+        header, send a bug report or feature request through Feedback, or log out
+        anytime.
       </>
     ),
   },
@@ -40,18 +41,24 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
   {
     key: 'theme-toggle',
     tab: 'profile',
-    title: 'Theme toggle',
-    body: <>Switch between light and dark themes. Your choice persists across sessions.</>,
+    title: 'Account & preferences',
+    body: (
+      <>
+        Open your profile menu for appearance, feedback, this guide, and a clear
+        sign-out action. Your theme choice persists across sessions.
+      </>
+    ),
   },
   {
     key: 'tab-nav',
     tab: 'profile',
-    title: 'Four tabs',
+    title: 'Six tabs',
     body: (
       <>
         <strong>Profile</strong> for stats, <strong>Tasks</strong> for daily
         challenges, <strong>Inventory</strong> for what you own,{' '}
-        <strong>Shop</strong> for what you want.
+        <strong>Shop</strong> for what you want, <strong>Journey</strong> for
+        campaigns and insights, and <strong>Guild</strong> for allies and parties.
       </>
     ),
   },
@@ -147,6 +154,32 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
         Add real-world rewards (a movie night, new headphones, a coffee) to your
         wishlist with a shard price. Buy them when you've earned enough —
         purchased items live in Inventory, and consumables can be "used" there.
+      </>
+    ),
+  },
+  {
+    key: 'journey-hub',
+    tab: 'journey',
+    title: 'Journey, campaigns & achievements',
+    body: (
+      <>
+        Your claimed XP damages the current seasonal boss, powers your personal
+        analytics, and unlocks badges for meaningful milestones once you reach
+        <strong> Level 5</strong>. Open <strong>How Journey works</strong> anytime
+        for a refresher.
+      </>
+    ),
+  },
+  {
+    key: 'guild-hub',
+    tab: 'guild',
+    title: 'Guild, allies & parties',
+    body: (
+      <>
+        At <strong>Level 10</strong>, search players by name or username and send
+        a private follow request. Accepted followers can see limited progress
+        stats, while goals and activity stay private. Guild notifications let you
+        accept or decline requests, follow back, and form parties.
       </>
     ),
   },

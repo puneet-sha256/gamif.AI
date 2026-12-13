@@ -1,5 +1,7 @@
 import type { User, Session, GeneratedTasks, GeneratedTask } from '../../shared/types'
 
+export type UserMutation = (user: User) => Partial<User>
+
 // ─── User Repository Interface ──────────────────────────────────────────────
 // All data access for user data goes through this interface.
 // Implementations: FileUserRepository, CosmosUserRepository, MigratingUserRepository
@@ -9,8 +11,10 @@ export interface IUserRepository {
   findById(userId: string): Promise<User | undefined>
   findByEmail(email: string): Promise<User | undefined>
   findByUsername(username: string): Promise<User | undefined>
+  searchUsers(query: string, limit: number): Promise<User[]>
   createUser(user: User): Promise<void>
   updateUser(userId: string, updates: Partial<User>): Promise<User | null>
+  mutateUser(userId: string, mutation: UserMutation): Promise<User | null>
 
   // Generated tasks
   getUserGeneratedTasks(userId: string): Promise<GeneratedTasks | null>
@@ -49,9 +53,17 @@ export interface IUserRepository {
       isConsumable?: boolean
       isKeyItem?: boolean
       allowMultiplePurchases?: boolean
+      sourceUrl?: string
+      sourceName?: string
+      currency?: string
+      livePrice?: number
+      priceFetchedAt?: string
+      shardRate?: number
+      priceSource?: 'live' | 'manual'
     }
   ): Promise<boolean>
   deleteShopItem(userId: string, itemId: string): Promise<boolean>
+  updateShopItem(userId: string, itemId: string, updates: Partial<import('../../shared/types').ShopItem>): Promise<boolean>
   getUserShopItems(userId: string): Promise<import('../../shared/types').ShopItem[] | null>
   buyShopItem(
     userId: string,

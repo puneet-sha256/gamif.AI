@@ -1,6 +1,7 @@
 import type { User, Session, GeneratedTasks } from '../../shared/types'
-import type { IUserRepository, ISessionRepository } from './interfaces'
+import type { IUserRepository, ISessionRepository, UserMutation } from './interfaces'
 import { logger } from '../../utils/logger'
+import { rankUserSearchResults } from '../utils/userSearch'
 
 // ─── Migrating User Repository ──────────────────────────────────────────────
 // Checks Cosmos first; falls back to file; migrates on first access.
@@ -59,6 +60,18 @@ export class MigratingUserRepository implements IUserRepository {
     )
   }
 
+  async searchUsers(query: string, limit: number): Promise<User[]> {
+    const [cosmosUsers, fileUsers] = await Promise.all([
+      this.cosmos.searchUsers(query, limit),
+      this.file.searchUsers(query, limit),
+    ])
+    const users = new Map<string, User>()
+    for (const user of [...cosmosUsers, ...fileUsers]) {
+      if (!users.has(user.id)) users.set(user.id, user)
+    }
+    return rankUserSearchResults(Array.from(users.values()), query, limit)
+  }
+
   /** Check if user exists in Cosmos (i.e. migration succeeded). */
   private async isInCosmos(userId: string): Promise<boolean> {
     const user = await this.cosmos.findById(userId)
@@ -76,6 +89,14 @@ export class MigratingUserRepository implements IUserRepository {
       return this.cosmos.updateUser(userId, updates)
     }
     return this.file.updateUser(userId, updates)
+  }
+
+  async mutateUser(userId: string, mutation: UserMutation): Promise<User | null> {
+    await this.findById(userId)
+    if (await this.isInCosmos(userId)) {
+      return this.cosmos.mutateUser(userId, mutation)
+    }
+    return this.file.mutateUser(userId, mutation)
   }
 
   async getUserGeneratedTasks(userId: string): Promise<GeneratedTasks | null> {
@@ -147,6 +168,13 @@ export class MigratingUserRepository implements IUserRepository {
       isConsumable?: boolean
       isKeyItem?: boolean
       allowMultiplePurchases?: boolean
+      sourceUrl?: string
+      sourceName?: string
+      currency?: string
+      livePrice?: number
+      priceFetchedAt?: string
+      shardRate?: number
+      priceSource?: 'live' | 'manual'
     }
   ): Promise<boolean> {
     await this.findById(userId)
@@ -161,7 +189,14 @@ export class MigratingUserRepository implements IUserRepository {
     if (await this.isInCosmos(userId)) {
       return this.cosmos.deleteShopItem(userId, itemId)
     }
+
     return this.file.deleteShopItem(userId, itemId)
+  }
+
+  async updateShopItem(userId: string, itemId: string, updates: Partial<import('../../shared/types').ShopItem>): Promise<boolean> {
+    await this.findById(userId)
+    if (await this.isInCosmos(userId)) return this.cosmos.updateShopItem(userId, itemId, updates)
+    return this.file.updateShopItem(userId, itemId, updates)
   }
 
   async getUserShopItems(userId: string) {

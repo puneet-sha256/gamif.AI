@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import express from 'express'
+import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
 import path from 'path'
 import { initializeData, DATA_DIR } from './src/server/utils/dataOperations'
@@ -12,10 +12,25 @@ import {
   getUserTasks, updateGeneratedTask, deleteGeneratedTask,
   addUserTask, addUserShopItem, deleteUserShopItem,
   getUserShopItemsList, buyUserShopItem, useUserInventoryItem,
-  submitCatalogFeedback
+  submitCatalogFeedback, refreshLinkedShopItem
 } from './src/server/routes/userRoutes'
 import { healthCheck } from './src/server/routes/healthRoutes'
-import { submitFeedback, listFeedback } from './src/server/routes/feedbackRoutes'
+import { submitFeedback } from './src/server/routes/feedbackRoutes'
+import { submitDesignFeedback, listDesignFeedback } from './src/server/routes/designFeedbackRoutes'
+import { previewProduct } from './src/server/routes/productRoutes'
+import {
+  acceptPartyInvite,
+  acceptFollowRequest,
+  cancelFollowRequest,
+  createParty,
+  followUser,
+  getCommunityState,
+  declineFollowRequest,
+  searchCommunityUsers,
+  inviteToParty,
+  leaveParty,
+  unfollowUser
+} from './src/server/routes/communityRoutes'
 import {
   generateTasks,
   analyzeDailyActivity,
@@ -27,6 +42,28 @@ import { logger } from './src/utils/logger'
 
 const app = express()
 const PORT = process.env.PORT || 3001
+let communityRequestQueue: Promise<unknown> = Promise.resolve()
+let feedbackRequestQueue: Promise<unknown> = Promise.resolve()
+
+function serializeCommunityRequest<TRequest extends Request>(
+  handler: (req: TRequest, res: Response) => Promise<unknown>
+) {
+  return (req: TRequest, res: Response, next: NextFunction) => {
+    const operation = communityRequestQueue.then(() => handler(req, res))
+    communityRequestQueue = operation.catch(() => undefined)
+    void operation.catch(next)
+  }
+}
+
+function serializeFeedbackRequest<TRequest extends Request>(
+  handler: (req: TRequest, res: Response) => Promise<unknown>
+) {
+  return (req: TRequest, res: Response, next: NextFunction) => {
+    const operation = feedbackRequestQueue.then(() => handler(req, res))
+    feedbackRequestQueue = operation.catch(() => undefined)
+    void operation.catch(next)
+  }
+}
 
 // Get allowed origins from environment variable or use defaults
 const allowedOrigins = process.env.ALLOWED_ORIGINS
@@ -57,7 +94,21 @@ app.use((req, res, next) => {
   logger.custom('🌐', `Server: ${timestamp} - ${req.method} ${req.path}`)
 
   if (req.body && Object.keys(req.body).length > 0) {
-    const safeBody = { ...req.body }
+    const safeBody = req.path === '/api/feedback'
+      ? {
+          type: req.body.type,
+          category: req.body.category,
+          content: '[REDACTED]',
+          diagnostics: '[REDACTED]'
+        }
+      : req.path === '/api/product/preview' || req.path === '/api/user/shop/add'
+        ? {
+            ...req.body,
+            ...(req.body.url ? { url: '[REDACTED]' } : {}),
+            ...(req.body.sourceUrl ? { sourceUrl: '[REDACTED]' } : {}),
+            ...(req.body.referenceUrl ? { referenceUrl: '[REDACTED]' } : {}),
+          }
+        : { ...req.body }
     if (safeBody.password) safeBody.password = '[HIDDEN]'
     logger.custom('📥', 'Server: Request body:', safeBody)
   }
@@ -107,6 +158,7 @@ app.post('/api/user/shop/add', addUserShopItem)
 app.delete('/api/user/shop/delete', deleteUserShopItem)
 app.get('/api/user/shop/:sessionId', getUserShopItemsList)
 app.post('/api/user/shop/buy', buyUserShopItem)
+app.post('/api/user/shop/refresh-price', refreshLinkedShopItem)
 
 // Inventory routes
 app.post('/api/user/inventory/use', useUserInventoryItem)
@@ -126,10 +178,25 @@ app.post('/api/ai/intake/confirm', confirmIntake)
 
 // Catalog feedback (Milestone 1D)
 app.post('/api/user/catalog/feedback', submitCatalogFeedback)
+app.post('/api/feedback', serializeFeedbackRequest(submitFeedback))
+app.post('/api/product/preview', previewProduct)
 
-// Design feedback from prototypes (docs/mockups)
-app.post('/api/feedback', submitFeedback)
-app.get('/api/feedback', listFeedback)
+// Community routes
+app.get('/api/community/:sessionId', serializeCommunityRequest(getCommunityState))
+app.get('/api/community/search/:sessionId', searchCommunityUsers)
+app.post('/api/community/follow', serializeCommunityRequest(followUser))
+app.post('/api/community/follow-request/accept', serializeCommunityRequest(acceptFollowRequest))
+app.post('/api/community/follow-request/decline', serializeCommunityRequest(declineFollowRequest))
+app.post('/api/community/follow-request/cancel', serializeCommunityRequest(cancelFollowRequest))
+app.delete('/api/community/follow', serializeCommunityRequest(unfollowUser))
+app.post('/api/community/party/create', serializeCommunityRequest(createParty))
+app.post('/api/community/party/invite', serializeCommunityRequest(inviteToParty))
+app.post('/api/community/party/accept', serializeCommunityRequest(acceptPartyInvite))
+app.post('/api/community/party/leave', serializeCommunityRequest(leaveParty))
+
+// Design feedback from prototypes and the revamp test build (stored locally)
+app.post('/api/design-feedback', submitDesignFeedback)
+app.get('/api/design-feedback', listDesignFeedback)
 
 // -----------------------------
 //  Serve built frontend (Vite dist)

@@ -140,17 +140,18 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 - Game stats: `/api/user/experience`, `/api/user/shards`
 - AI: `/api/ai/generate-tasks`, `/api/ai/analyze-activity`
 - Calibration: `/api/ai/intake/*`
-- Design feedback: `POST /api/feedback`, `GET /api/feedback`
+- In-app bug/feature reports: `POST /api/feedback` (emailed through ACS)
+- Design feedback: `POST /api/design-feedback`, `GET /api/design-feedback`
 
 ## Design prototypes and feedback
 
 - `docs/mockups/reward-engine-v3.html` is a clickable prototype of the
   reward-engine redesign. With `npm run dev:full` running, open
   `http://localhost:5173/docs/mockups/reward-engine-v3.html`.
-- Its 💬 Feedback button posts to `/api/feedback`, which appends entries to
-  `data/feedback.json` (independent of `STORAGE_MODE`). Each entry records
+- Its 💬 Feedback button posts to `/api/design-feedback`, which appends entries to
+  `data/design-feedback.json` (independent of `STORAGE_MODE`). Each entry records
   the step, example user and, optionally, the element the reviewer pointed at.
-- To review feedback, read `data/feedback.json`, then set each entry's
+- To review feedback, read `data/design-feedback.json`, then set each entry's
   `status` (`new`, `discussing`, `fixed`, `later` or `wontfix`) and an
   optional `reply`. The prototype's "Your feedback" tab shows both to the
   reviewer.
@@ -165,7 +166,7 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 - The existing Playwright coverage focuses on the first-time onboarding tour
   for desktop and mobile Chromium.
 - Never commit `.env`, generated `data/users.json`, `data/sessions.json`,
-  `data/feedback.json`, `node_modules`, or Playwright output.
+  `data/design-feedback.json`, `node_modules`, or Playwright output.
 
 ## Local audit note
 

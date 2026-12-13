@@ -1,14 +1,19 @@
 import fs from 'fs-extra'
 import path from 'path'
 import type { User, GeneratedTasks } from '../../shared/types'
-import type { IUserRepository } from './interfaces'
+import type { IUserRepository, UserMutation } from './interfaces'
 import { logger } from '../../utils/logger'
+import { rankUserSearchResults } from '../utils/userSearch'
+import { atomicWriteJson } from './atomicJsonWrite'
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'))
 const USERS_FILE = path.join(DATA_DIR, 'users.json')
 const BACKUP_DIR = path.join(DATA_DIR, 'backup')
 
 export class FileUserRepository implements IUserRepository {
+  private writeQueue: Promise<void> = Promise.resolve()
+  private userMutationQueue: Promise<unknown> = Promise.resolve()
+
   async initialize(): Promise<void> {
     await fs.ensureDir(DATA_DIR)
     await fs.ensureDir(BACKUP_DIR)
@@ -32,13 +37,17 @@ export class FileUserRepository implements IUserRepository {
   }
 
   private async saveUsers(users: User[]): Promise<void> {
-    // Create backup
-    const timestamp = new Date().toISOString().split('T')[0]
-    const backupFile = path.join(BACKUP_DIR, `users_backup_${timestamp}.json`)
-    if (await fs.pathExists(USERS_FILE)) {
-      await fs.copy(USERS_FILE, backupFile)
-    }
-    await fs.writeJson(USERS_FILE, users, { spaces: 2 })
+    const snapshot = structuredClone(users)
+    const operation = this.writeQueue.then(async () => {
+      const timestamp = new Date().toISOString().split('T')[0]
+      const backupFile = path.join(BACKUP_DIR, `users_backup_${timestamp}.json`)
+      if (await fs.pathExists(USERS_FILE)) {
+        await fs.copy(USERS_FILE, backupFile, { overwrite: true })
+      }
+      await atomicWriteJson(USERS_FILE, snapshot)
+    })
+    this.writeQueue = operation.catch(() => undefined)
+    await operation
   }
 
   // ─── Core CRUD ───────────────────────────────────────────────────────────
@@ -58,6 +67,19 @@ export class FileUserRepository implements IUserRepository {
     return users.find(user => user.username.toLowerCase() === username.toLowerCase())
   }
 
+  async searchUsers(query: string, limit: number): Promise<User[]> {
+    const normalized = query.trim().toLowerCase()
+    const users = await this.loadUsers()
+    return rankUserSearchResults(
+      users.filter(user =>
+        user.username.toLowerCase().includes(normalized)
+        || user.profileData?.name?.toLowerCase().includes(normalized)
+      ),
+      normalized,
+      limit
+    )
+  }
+
   async createUser(user: User): Promise<void> {
     const users = await this.loadUsers()
     users.push(user)
@@ -65,23 +87,28 @@ export class FileUserRepository implements IUserRepository {
   }
 
   async updateUser(userId: string, updates: Partial<User>): Promise<User | null> {
-    const users = await this.loadUsers()
-    const userIndex = users.findIndex(user => user.id === userId)
+    return this.mutateUser(userId, () => updates)
+  }
 
-    if (userIndex === -1) return null
+  async mutateUser(userId: string, mutation: UserMutation): Promise<User | null> {
+    const operation = this.userMutationQueue.then(async () => {
+      const users = await this.loadUsers()
+      const userIndex = users.findIndex(user => user.id === userId)
+      if (userIndex === -1) return null
 
-    const updatedUser = { ...users[userIndex], ...updates }
-
-    // Remove properties that are explicitly set to null or undefined
-    Object.keys(updates).forEach(key => {
-      if (updates[key as keyof User] === null || updates[key as keyof User] === undefined) {
-        delete updatedUser[key as keyof User]
-      }
+      const updates = mutation(structuredClone(users[userIndex]))
+      const updatedUser = { ...users[userIndex], ...updates }
+      Object.keys(updates).forEach(key => {
+        if (updates[key as keyof User] === null || updates[key as keyof User] === undefined) {
+          delete updatedUser[key as keyof User]
+        }
+      })
+      users[userIndex] = updatedUser
+      await this.saveUsers(users)
+      return updatedUser
     })
-
-    users[userIndex] = updatedUser
-    await this.saveUsers(users)
-    return users[userIndex]
+    this.userMutationQueue = operation.catch(() => undefined)
+    return operation
   }
 
   // ─── Generated tasks ────────────────────────────────────────────────────
@@ -233,6 +260,13 @@ export class FileUserRepository implements IUserRepository {
       isConsumable?: boolean
       isKeyItem?: boolean
       allowMultiplePurchases?: boolean
+      sourceUrl?: string
+      sourceName?: string
+      currency?: string
+      livePrice?: number
+      priceFetchedAt?: string
+      shardRate?: number
+      priceSource?: 'live' | 'manual'
     }
   ): Promise<boolean> {
     logger.info(`Adding shop item for user: ${userId}`)
@@ -256,6 +290,13 @@ export class FileUserRepository implements IUserRepository {
       isConsumable: item.isConsumable || false,
       isKeyItem: item.isKeyItem || false,
       allowMultiplePurchases: item.allowMultiplePurchases || false,
+      sourceUrl: item.sourceUrl,
+      sourceName: item.sourceName,
+      currency: item.currency,
+      livePrice: item.livePrice,
+      priceFetchedAt: item.priceFetchedAt,
+      shardRate: item.shardRate,
+      priceSource: item.priceSource,
     }
 
     user.shopItems.push(newItem)
@@ -284,6 +325,16 @@ export class FileUserRepository implements IUserRepository {
 
     await this.saveUsers(users)
     logger.success('Shop item deleted successfully')
+    return true
+  }
+
+  async updateShopItem(userId: string, itemId: string, updates: Partial<import('../../shared/types').ShopItem>): Promise<boolean> {
+    const users = await this.loadUsers()
+    const user = users.find(entry => entry.id === userId)
+    const item = user?.shopItems?.find(entry => entry.id === itemId)
+    if (!item) return false
+    Object.assign(item, updates, { id: item.id, createdAt: item.createdAt })
+    await this.saveUsers(users)
     return true
   }
 
@@ -318,19 +369,22 @@ export class FileUserRepository implements IUserRepository {
       user.stats = { experience: 0, shards: 0, strength: 0, intelligence: 0, charisma: 0 }
     }
 
-    const currentShards = user.stats.shards || 0
-    if (currentShards < itemPrice) {
-      return {
-        success: false,
-        message: `Insufficient shards. You have ${currentShards} 💎, but need ${itemPrice} 💎`,
-      }
-    }
-
     const shopItem = user.shopItems?.find(item => item.id === itemId)
     const isWishlistItem = !!shopItem
 
     if (!isWishlistItem && !itemDetails) {
       return { success: false, message: 'Invalid purchase request' }
+    }
+    const effectivePrice = isWishlistItem ? shopItem.price : itemPrice
+    if (!Number.isFinite(effectivePrice) || effectivePrice < 0) {
+      return { success: false, message: 'Invalid item price' }
+    }
+    const currentShards = user.stats.shards || 0
+    if (currentShards < effectivePrice) {
+      return {
+        success: false,
+        message: `Insufficient shards. You have ${currentShards} 💎, but need ${effectivePrice} 💎`,
+      }
     }
 
     const itemInfo = isWishlistItem
@@ -346,7 +400,7 @@ export class FileUserRepository implements IUserRepository {
           allowMultiplePurchases: itemDetails?.allowMultiplePurchases || false,
         }
 
-    user.stats.shards = currentShards - itemPrice
+    user.stats.shards = currentShards - effectivePrice
 
     if (isWishlistItem && user.shopItems && !shopItem?.allowMultiplePurchases) {
       user.shopItems = user.shopItems.filter(item => item.id !== itemId)
@@ -381,7 +435,7 @@ export class FileUserRepository implements IUserRepository {
     logger.success(`Shop item purchased successfully. New shard balance: ${user.stats.shards}`)
     return {
       success: true,
-      message: `Successfully purchased item for ${itemPrice} 💎. Remaining shards: ${user.stats.shards} 💎`,
+      message: `Successfully purchased item for ${effectivePrice} 💎. Remaining shards: ${user.stats.shards} 💎`,
     }
   }
 

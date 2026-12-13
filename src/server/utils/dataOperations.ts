@@ -2,6 +2,7 @@ import path from 'path'
 import type { User, Session, GeneratedTasks } from '../../shared/types'
 import { logger } from '../../utils/logger'
 import { initializeDatabase, getUserRepository, getSessionRepository } from '../db'
+import type { UserMutation } from '../db/interfaces'
 
 // ─── Legacy exports for backwards compat ────────────────────────────────────
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'))
@@ -31,6 +32,10 @@ export async function findUserByUsername(username: string): Promise<User | undef
   return getUserRepository().findByUsername(username)
 }
 
+export async function searchUsers(query: string, limit = 8): Promise<User[]> {
+  return getUserRepository().searchUsers(query, limit)
+}
+
 export async function findUserById(id: string): Promise<User | undefined> {
   return getUserRepository().findById(id)
 }
@@ -41,6 +46,10 @@ export async function createUser(user: User): Promise<void> {
 
 export async function updateUser(userId: string, updates: Partial<User>): Promise<User | null> {
   return getUserRepository().updateUser(userId, updates)
+}
+
+export async function mutateUser(userId: string, mutation: UserMutation): Promise<User | null> {
+  return getUserRepository().mutateUser(userId, mutation)
 }
 
 // ─── Session operations ─────────────────────────────────────────────────────
@@ -114,6 +123,13 @@ export async function addShopItem(
     isConsumable?: boolean
     isKeyItem?: boolean
     allowMultiplePurchases?: boolean
+    sourceUrl?: string
+    sourceName?: string
+    currency?: string
+    livePrice?: number
+    priceFetchedAt?: string
+    shardRate?: number
+    priceSource?: 'live' | 'manual'
   }
 ): Promise<boolean> {
   return getUserRepository().addShopItem(userId, item)
@@ -121,6 +137,14 @@ export async function addShopItem(
 
 export async function deleteShopItem(userId: string, itemId: string): Promise<boolean> {
   return getUserRepository().deleteShopItem(userId, itemId)
+}
+
+export async function updateShopItem(
+  userId: string,
+  itemId: string,
+  updates: Partial<import('../../shared/types').ShopItem>
+): Promise<boolean> {
+  return getUserRepository().updateShopItem(userId, itemId, updates)
 }
 
 export async function getUserShopItems(userId: string) {

@@ -1,10 +1,11 @@
 import type { Container, JSONObject } from '@azure/cosmos'
 import type { User, GeneratedTasks } from '../../shared/types'
-import type { IUserRepository } from './interfaces'
+import type { IUserRepository, UserMutation } from './interfaces'
 import type { SubDoc, SubDocType, ProfileSubDoc, TasksSubDoc, ShopSubDoc, HistorySubDoc, RewardsSubDoc, CatalogSubDoc } from './types'
 import { FIELD_TO_SUBDOC } from './types'
 import { getUsersContainer } from './cosmosClient'
 import { logger } from '../../utils/logger'
+import { rankUserSearchResults } from '../utils/userSearch'
 
 export class CosmosUserRepository implements IUserRepository {
   private get container(): Container {
@@ -34,6 +35,13 @@ export class CosmosUserRepository implements IUserRepository {
       profileData: profile.profileData,
       goalsData: profile.goalsData,
       stats: profile.stats,
+      following: profile.following,
+      followers: profile.followers,
+      receivedFollowRequests: profile.receivedFollowRequests,
+      sentFollowRequests: profile.sentFollowRequests,
+      party: profile.party,
+      partyInvites: profile.partyInvites,
+      feedbackSubmissionTimestamps: profile.feedbackSubmissionTimestamps,
       generatedTasks: tasks?.generatedTasks,
       shopItems: shop?.shopItems,
       inventory: shop?.inventory,
@@ -109,6 +117,30 @@ export class CosmosUserRepository implements IUserRepository {
     return this.findById(profile.userId)
   }
 
+  async searchUsers(query: string, limit: number): Promise<User[]> {
+    const normalized = query.trim().toLowerCase()
+    const { resources } = await this.container.items
+      .query<ProfileSubDoc>({
+        query: `
+          SELECT TOP 32 * FROM c
+          WHERE c.type = "profile"
+            AND (
+              CONTAINS(LOWER(c.username), @query)
+              OR CONTAINS(LOWER(c.profileData.name), @query)
+            )
+        `,
+        parameters: [{ name: '@query', value: normalized }],
+      })
+      .fetchAll()
+
+    const users = await Promise.all(resources.map(profile => this.findById(profile.userId)))
+    return rankUserSearchResults(
+      users.filter((user): user is User => !!user),
+      normalized,
+      limit
+    )
+  }
+
   async createUser(user: User): Promise<void> {
     logger.custom('📝', `Creating user in Cosmos DB: ${user.username}`)
 
@@ -127,6 +159,13 @@ export class CosmosUserRepository implements IUserRepository {
       profileData: user.profileData,
       goalsData: user.goalsData,
       stats: user.stats,
+      following: user.following,
+      followers: user.followers,
+      receivedFollowRequests: user.receivedFollowRequests,
+      sentFollowRequests: user.sentFollowRequests,
+      party: user.party,
+      partyInvites: user.partyInvites,
+      feedbackSubmissionTimestamps: user.feedbackSubmissionTimestamps,
     }
     operations.push({ operationType: 'Upsert', resourceBody: profileDoc as unknown as JSONObject })
 
@@ -233,6 +272,59 @@ export class CosmosUserRepository implements IUserRepository {
 
     // Return the fully assembled user
     return (await this.findById(userId)) ?? null
+  }
+
+  async mutateUser(userId: string, mutation: UserMutation): Promise<User | null> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const subDocs = await this.readPartition(userId)
+      const user = this.assembleUser(subDocs)
+      const profile = subDocs.find(doc => doc.type === 'profile') as
+        | (ProfileSubDoc & {
+            _etag?: string
+            _rid?: string
+            _self?: string
+            _attachments?: string
+            _ts?: number
+          })
+        | undefined
+      if (!user || !profile) return null
+
+      const updates = mutation(user)
+      for (const field of Object.keys(updates)) {
+        if (FIELD_TO_SUBDOC[field] !== 'profile') {
+          throw new Error(`Atomic user mutation only supports profile fields: ${field}`)
+        }
+      }
+
+      const {
+        _etag,
+        _rid: _ignoredRid,
+        _self: _ignoredSelf,
+        _attachments: _ignoredAttachments,
+        _ts: _ignoredTimestamp,
+        ...cleanProfile
+      } = profile
+      const merged: Record<string, unknown> = { ...cleanProfile }
+      for (const [field, value] of Object.entries(updates)) {
+        if (value === null || value === undefined) delete merged[field]
+        else merged[field] = value
+      }
+
+      try {
+        await this.container.item('profile', userId).replace(
+          merged as JSONObject,
+          _etag
+            ? { accessCondition: { type: 'IfMatch', condition: _etag } }
+            : undefined
+        )
+        return (await this.findById(userId)) ?? null
+      } catch (error: unknown) {
+        const conflict = error as { code?: number; statusCode?: number }
+        if ((conflict.code === 412 || conflict.statusCode === 412) && attempt < 4) continue
+        throw error
+      }
+    }
+    throw new Error(`Could not update user ${userId} after concurrent changes`)
   }
 
   // ─── Generated tasks ────────────────────────────────────────────────────
@@ -383,6 +475,13 @@ export class CosmosUserRepository implements IUserRepository {
       isConsumable?: boolean
       isKeyItem?: boolean
       allowMultiplePurchases?: boolean
+      sourceUrl?: string
+      sourceName?: string
+      currency?: string
+      livePrice?: number
+      priceFetchedAt?: string
+      shardRate?: number
+      priceSource?: 'live' | 'manual'
     }
   ): Promise<boolean> {
     logger.info(`Adding shop item for user: ${userId}`)
@@ -405,6 +504,13 @@ export class CosmosUserRepository implements IUserRepository {
       isConsumable: item.isConsumable || false,
       isKeyItem: item.isKeyItem || false,
       allowMultiplePurchases: item.allowMultiplePurchases || false,
+      sourceUrl: item.sourceUrl,
+      sourceName: item.sourceName,
+      currency: item.currency,
+      livePrice: item.livePrice,
+      priceFetchedAt: item.priceFetchedAt,
+      shardRate: item.shardRate,
+      priceSource: item.priceSource,
     }
 
     shopDoc.shopItems.push(newItem)
@@ -432,6 +538,15 @@ export class CosmosUserRepository implements IUserRepository {
 
     await this.upsertSubDoc(shopDoc)
     logger.success('Shop item deleted successfully')
+    return true
+  }
+
+  async updateShopItem(userId: string, itemId: string, updates: Partial<import('../../shared/types').ShopItem>): Promise<boolean> {
+    const shopDoc = await this.readSubDoc<ShopSubDoc>(userId, 'shop')
+    const item = shopDoc?.shopItems?.find(entry => entry.id === itemId)
+    if (!shopDoc || !item) return false
+    Object.assign(item, updates, { id: item.id, createdAt: item.createdAt })
+    await this.upsertSubDoc(shopDoc)
     return true
   }
 
@@ -466,14 +581,6 @@ export class CosmosUserRepository implements IUserRepository {
       profileDoc.stats = { experience: 0, shards: 0, strength: 0, intelligence: 0, charisma: 0 }
     }
 
-    const currentShards = profileDoc.stats.shards || 0
-    if (currentShards < itemPrice) {
-      return {
-        success: false,
-        message: `Insufficient shards. You have ${currentShards} 💎, but need ${itemPrice} 💎`,
-      }
-    }
-
     let shopDoc = await this.readSubDoc<ShopSubDoc>(userId, 'shop')
     if (!shopDoc) {
       shopDoc = { id: 'shop', type: 'shop', userId, shopItems: [], inventory: [] }
@@ -484,6 +591,17 @@ export class CosmosUserRepository implements IUserRepository {
 
     if (!isWishlistItem && !itemDetails) {
       return { success: false, message: 'Invalid purchase request' }
+    }
+    const effectivePrice = isWishlistItem ? shopItem.price : itemPrice
+    if (!Number.isFinite(effectivePrice) || effectivePrice < 0) {
+      return { success: false, message: 'Invalid item price' }
+    }
+    const currentShards = profileDoc.stats.shards || 0
+    if (currentShards < effectivePrice) {
+      return {
+        success: false,
+        message: `Insufficient shards. You have ${currentShards} 💎, but need ${effectivePrice} 💎`,
+      }
     }
 
     const itemInfo = isWishlistItem
@@ -500,7 +618,7 @@ export class CosmosUserRepository implements IUserRepository {
         }
 
     // Deduct shards
-    profileDoc.stats.shards = currentShards - itemPrice
+    profileDoc.stats.shards = currentShards - effectivePrice
 
     // Remove from shop if single-purchase wishlist item
     if (isWishlistItem && shopDoc.shopItems && !shopItem?.allowMultiplePurchases) {
@@ -554,7 +672,7 @@ export class CosmosUserRepository implements IUserRepository {
     logger.success(`Shop item purchased successfully. New shard balance: ${profileDoc.stats.shards}`)
     return {
       success: true,
-      message: `Successfully purchased item for ${itemPrice} 💎. Remaining shards: ${profileDoc.stats.shards} 💎`,
+      message: `Successfully purchased item for ${effectivePrice} 💎. Remaining shards: ${profileDoc.stats.shards} 💎`,
     }
   }
 

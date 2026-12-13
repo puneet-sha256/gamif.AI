@@ -1,4 +1,11 @@
 import type { CatalogData } from './catalog.types'
+import type {
+  CommunityIdentity,
+  CommunityUserSnapshot,
+  FollowRequest,
+  Party,
+  PartyInvite,
+} from './community.types'
 
 // Core user-related interfaces
 export interface ProfileData {
@@ -51,6 +58,13 @@ export interface ShopItem {
   isConsumable?: boolean // Whether the item is consumable (can be used once)
   isKeyItem?: boolean // Whether the item is a key item (cannot be consumed)
   allowMultiplePurchases?: boolean // Whether the item can be purchased multiple times (remains in shop after purchase)
+  sourceUrl?: string
+  sourceName?: string
+  currency?: string
+  livePrice?: number
+  priceFetchedAt?: string
+  shardRate?: number
+  priceSource?: 'live' | 'manual'
 }
 
 // Inventory item structure for purchased items
@@ -187,6 +201,13 @@ export interface User {
   activityHistory?: ActivityHistory // Historical daily XP data for heatmap
   taskHistory?: TaskHistory // Detailed task history for each date
   catalog?: CatalogData // Per-user rewards calibration catalog (Milestone 1B+)
+  following?: CommunityUserSnapshot[]
+  followers?: CommunityIdentity[]
+  receivedFollowRequests?: FollowRequest[]
+  sentFollowRequests?: FollowRequest[]
+  party?: Party
+  partyInvites?: PartyInvite[]
+  feedbackSubmissionTimestamps?: string[]
 }
 
 export interface UserRegistration {

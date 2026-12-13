@@ -1973,7 +1973,7 @@ function fbSetCount(entries) {
   $('#fb-list-cnt').textContent = n ? `(${n}${open !== n ? `, ${open} open` : ''})` : '';
 }
 async function fbFetchEntries() {
-  const r = await fetch('/api/feedback');
+  const r = await fetch('/api/design-feedback');
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.success) throw new Error(j.message || `Server responded ${r.status}`);
   return j.data.entries || [];
@@ -2006,7 +2006,7 @@ async function fbSend() {
   btn.disabled = true;
   fbMsg('Sending…');
   try {
-    const r = await fetch('/api/feedback', {
+    const r = await fetch('/api/design-feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: fb.type, message: text, context: fbContext() }),

@@ -11,23 +11,38 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.59 cannot install Chromium on ubuntu-26.04 (now ubuntu-latest).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Node.js version
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '22.x'
+          cache: npm
 
-      - name: npm install, build, and test
-        run: |
-          npm install
-          npm run build --if-present
-          npm run test --if-present
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build and run complete E2E suite
+        run: npm run test:release
+
+      - name: Upload E2E failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-artifacts
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -36,18 +51,18 @@ jobs:
           path: .
 
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      id-token: write
+      contents: read
 
     steps:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
           name: node-app
-      
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -55,11 +70,32 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_75FC432E839A41D98B125FCE38921C93 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_85685CB2403C4302B9B883FBDF6F80A3 }}
 
-      - name: 'Deploy to Azure Web App'
+      - name: Configure feedback recipient
+        env:
+          FEEDBACK_RECIPIENT_EMAIL: ${{ secrets.FEEDBACK_RECIPIENT_EMAIL }}
+        run: |
+          resource_group=$(az webapp list --query "[?name=='app-gamif-ai'].resourceGroup | [0]" --output tsv)
+          if [ -z "$resource_group" ] || [ -z "$FEEDBACK_RECIPIENT_EMAIL" ]; then
+            echo "Feedback recipient or Azure resource group is unavailable"
+            exit 1
+          fi
+          az webapp config appsettings set \
+            --resource-group "$resource_group" \
+            --name app-gamif-ai \
+            --settings FEEDBACK_RECIPIENT_EMAIL="$FEEDBACK_RECIPIENT_EMAIL" \
+            --output none
+
+      - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'app-gamif-ai'
-          slot-name: 'Production'
+          app-name: app-gamif-ai
+          slot-name: Production
           package: .
-          
+
+      - name: Restart Azure Web App
+        run: |
+          resource_group=$(az webapp list --query "[?name=='app-gamif-ai'].resourceGroup | [0]" --output tsv)
+          az webapp restart \
+            --resource-group "$resource_group" \
+            --name app-gamif-ai
