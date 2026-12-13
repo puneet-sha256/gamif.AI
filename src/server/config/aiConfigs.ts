@@ -21,6 +21,8 @@ export const AIPromptType = {
   INTAKE_EXTRACTION: 'intake-extraction',
   ACTIVITY_EXTRACTION: 'activity-extraction',
   ACTIVITY_VALUATION: 'activity-valuation',
+  REVAMP_COACH: 'revamp-coach',
+  REVAMP_GOAL_SETUP: 'revamp-goal-setup',
 } as const;
 
 export type AIPromptType = typeof AIPromptType[keyof typeof AIPromptType];
@@ -121,6 +123,23 @@ export const AI_CONFIGS: Record<AIPromptType, AIPromptConfig> = {
     model: AI_DEPLOYMENTS.brain,
     temperature: 0,
     maxTokens: 1024,
+    reasoningEffort: 'low',
+    responseFormat: 'json'
+  },
+  // Today (reward engine revamp): reads free text into parts; fixed code scores them
+  [AIPromptType.REVAMP_COACH]: {
+    promptFile: 'revamp-coach.prompt.md',
+    model: AI_DEPLOYMENTS.brain,
+    temperature: 0,
+    maxTokens: 2048,
+    reasoningEffort: 'low',
+    responseFormat: 'json'
+  },
+  [AIPromptType.REVAMP_GOAL_SETUP]: {
+    promptFile: 'revamp-goal-setup.prompt.md',
+    model: AI_DEPLOYMENTS.brain,
+    temperature: 0.3,
+    maxTokens: 2048,
     reasoningEffort: 'low',
     responseFormat: 'json'
   },

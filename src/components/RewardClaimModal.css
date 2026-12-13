@@ -225,6 +225,12 @@
   border: 1px solid var(--color-charisma);
 }
 
+.category-badge.discipline {
+  background: var(--color-discipline-bg);
+  color: var(--color-discipline);
+  border: 1px solid var(--color-discipline);
+}
+
 .category-badge.default {
   background: var(--bg-surface-muted);
   color: var(--text-muted);
@@ -404,6 +410,11 @@
 .breakdown-item.charisma {
   background: var(--color-charisma-bg);
   color: var(--color-charisma);
+}
+
+.breakdown-item.discipline {
+  background: var(--color-discipline-bg);
+  color: var(--color-discipline);
 }
 
 /* --- Footer --- */

@@ -10,6 +10,21 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), '
 const USERS_FILE = path.join(DATA_DIR, 'users.json')
 const BACKUP_DIR = path.join(DATA_DIR, 'backup')
 
+/** Windows can briefly lock the backup file (e.g. antivirus scans), so retry before giving up */
+async function copyBackup(backupFile: string): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await fs.copy(USERS_FILE, backupFile, { overwrite: true })
+      return
+    } catch (error: unknown) {
+      const code = (error as { code?: string }).code
+      const retryable = code === 'EBUSY' || code === 'EPERM' || code === 'EACCES'
+      if (!retryable || attempt === 4) throw error
+      await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)))
+    }
+  }
+}
+
 export class FileUserRepository implements IUserRepository {
   private writeQueue: Promise<void> = Promise.resolve()
   private userMutationQueue: Promise<unknown> = Promise.resolve()
@@ -42,7 +57,12 @@ export class FileUserRepository implements IUserRepository {
       const timestamp = new Date().toISOString().split('T')[0]
       const backupFile = path.join(BACKUP_DIR, `users_backup_${timestamp}.json`)
       if (await fs.pathExists(USERS_FILE)) {
-        await fs.copy(USERS_FILE, backupFile, { overwrite: true })
+        // The daily backup is best effort; a locked backup file must not fail the user's write
+        try {
+          await copyBackup(backupFile)
+        } catch (error) {
+          logger.warn('Skipped users backup:', error)
+        }
       }
       await atomicWriteJson(USERS_FILE, snapshot)
     })

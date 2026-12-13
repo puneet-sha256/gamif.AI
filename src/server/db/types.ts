@@ -13,7 +13,8 @@ import type {
   CommunityIdentity,
   FollowRequest,
   Party,
-  PartyInvite
+  PartyInvite,
+  RevampData
 } from '../../shared/types'
 
 // ─── Cosmos sub-document types ───────────────────────────────────────────────
@@ -71,6 +72,13 @@ export interface RewardsSubDoc {
   unclaimedRewards?: UnclaimedRewards
 }
 
+export interface RevampSubDoc {
+  id: 'revamp'
+  type: 'revamp'
+  userId: string
+  revamp?: RevampData
+}
+
 export interface CatalogSubDoc {
   id: 'catalog'
   type: 'catalog'
@@ -85,7 +93,8 @@ export type SubDoc =
   | HistorySubDoc
   | RewardsSubDoc
   | CatalogSubDoc
-export type SubDocType = 'profile' | 'tasks' | 'shop' | 'history' | 'rewards' | 'catalog'
+  | RevampSubDoc
+export type SubDocType = 'profile' | 'tasks' | 'shop' | 'history' | 'rewards' | 'catalog' | 'revamp'
 
 // ─── Session document ────────────────────────────────────────────────────────
 
@@ -135,4 +144,7 @@ export const FIELD_TO_SUBDOC: Record<string, SubDocType> = {
 
   // catalog sub-doc (rewards calibration)
   catalog: 'catalog',
+
+  // revamp sub-doc (Today)
+  revamp: 'revamp',
 }

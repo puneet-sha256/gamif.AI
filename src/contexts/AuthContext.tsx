@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import { userDatabase } from '../client/services/fileUserDatabase'
 import { aiService } from '../client/services/aiService'
+import { REVAMP_ENABLED } from '../client/revampFlag'
 import { taskService } from '../client/services/taskService'
 import { shopService } from '../client/services/shopService'
 import type { AuthContextType, User, UserLogin, UserRegistration, ProfileData, GoalsData, GeneratedTasks, ShopItem } from '../shared/types'
@@ -213,7 +214,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (success) {
         setUser(prev => prev ? { ...prev, goalsData } : null)
         
-        // Now call Azure AI agent to analyze the goals
+        // Now call Azure AI agent to analyze the goals (the Today revamp has no AI tasks)
+        if (REVAMP_ENABLED) return true
         try {
           
           // Get current session ID from userDatabase

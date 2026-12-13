@@ -10,6 +10,7 @@ export interface UpdateExperienceData {
   strengthDelta?: number
   intelligenceDelta?: number
   charismaDelta?: number
+  disciplineDelta?: number
   activityDate?: string // Optional activity date (YYYY-MM-DD)
 }
 
@@ -26,12 +27,14 @@ export interface ClaimRewardsData {
   strengthXP: number
   intelligenceXP: number
   charismaXP: number
+  disciplineXP?: number
   activityDate?: string // Optional activity date (YYYY-MM-DD)
   // Base shards breakdown by category (before multipliers)
   baseShardsBreakdown?: {
     strength: number
     intelligence: number
     charisma: number
+    discipline?: number
   }
 }
 
@@ -86,6 +89,7 @@ class UserService {
       strength: number
       intelligence: number
       charisma: number
+      discipline?: number
     }
     baseShards?: number
     finalShards?: number
@@ -99,6 +103,7 @@ class UserService {
         strengthDelta: data.strengthXP,
         intelligenceDelta: data.intelligenceXP,
         charismaDelta: data.charismaXP,
+        ...(data.disciplineXP ? { disciplineDelta: data.disciplineXP } : {}),
         activityDate: data.activityDate
       })
 
@@ -120,14 +125,17 @@ class UserService {
         const strengthShards = Number((data.baseShardsBreakdown.strength * multipliers.strength).toFixed(2))
         const intelligenceShards = Number((data.baseShardsBreakdown.intelligence * multipliers.intelligence).toFixed(2))
         const charismaShards = Number((data.baseShardsBreakdown.charisma * multipliers.charisma).toFixed(2))
+        const baseDisciplineShards = data.baseShardsBreakdown.discipline ?? 0
+        const disciplineShards = Number((baseDisciplineShards * (multipliers.discipline ?? 1)).toFixed(2))
         
-        finalShards = Number((strengthShards + intelligenceShards + charismaShards).toFixed(2))
-        baseShards = Number((data.baseShardsBreakdown.strength + data.baseShardsBreakdown.intelligence + data.baseShardsBreakdown.charisma).toFixed(2))
+        finalShards = Number((strengthShards + intelligenceShards + charismaShards + disciplineShards).toFixed(2))
+        baseShards = Number((data.baseShardsBreakdown.strength + data.baseShardsBreakdown.intelligence + data.baseShardsBreakdown.charisma + baseDisciplineShards).toFixed(2))
         
         console.log('💎 Shard calculations:', {
           strengthShards,
           intelligenceShards,
           charismaShards,
+          disciplineShards,
           baseShards,
           finalShards
         })

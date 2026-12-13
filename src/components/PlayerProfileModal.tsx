@@ -14,7 +14,7 @@ const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ player, onClose
   if (!player) return null
 
   const attributeTotal =
-    player.attributes.strength + player.attributes.intelligence + player.attributes.charisma
+    player.attributes.strength + player.attributes.intelligence + player.attributes.charisma + (player.attributes.discipline ?? 0)
   const bestRecentDay = Math.max(1, ...player.recentActivity.map(activity => activity.total))
 
   return createPortal(
