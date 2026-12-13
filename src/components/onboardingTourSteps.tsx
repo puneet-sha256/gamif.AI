@@ -184,3 +184,110 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
     ),
   },
 ]
+
+/** The tour for the Today revamp build: Today replaces the Tasks tab, and locked tabs are skipped */
+export function tourStepsFor(revampEnabled: boolean, unlocked: { journey: boolean; guild: boolean } = { journey: true, guild: true }): TourStep[] {
+  if (!revampEnabled) return ONBOARDING_TOUR_STEPS
+  const visible: Array<[string, string]> = [
+    ['Today', 'for your day'],
+    ['Profile', 'for stats'],
+    ['Inventory', 'for what you own'],
+    ['Shop', 'for what you want'],
+    ...(unlocked.journey ? [['Journey', 'for campaigns and insights'] as [string, string]] : []),
+    ...(unlocked.guild ? [['Guild', 'for allies and parties'] as [string, string]] : []),
+  ]
+  const locked: Array<[string, number]> = [
+    ...(unlocked.journey ? [] : [['Journey', 5] as [string, number]]),
+    ...(unlocked.guild ? [] : [['Guild', 10] as [string, number]]),
+  ]
+  const tabCountWord = ['Four', 'Five', 'Six'][visible.length - 4]
+  const tabNavBody = (
+    <>
+      {visible.map(([name, purpose], i) => (
+        <span key={name}>
+          {i > 0 && (i === visible.length - 1 ? ', and ' : ', ')}
+          <strong>{name}</strong> {purpose}
+        </span>
+      ))}
+      .
+      {locked.length > 0 && (
+        <>
+          {' '}More tabs appear as you level up:{' '}
+          {locked.map(([name, level], i) => (
+            <span key={name}>
+              {i > 0 && ' and '}
+              <strong>{name}</strong> at Level {level}
+            </span>
+          ))}
+          .
+        </>
+      )}
+    </>
+  )
+  return ONBOARDING_TOUR_STEPS
+    .filter(step => step.tab !== 'tasks')
+    .filter(step => (step.tab !== 'journey' || unlocked.journey) && (step.tab !== 'guild' || unlocked.guild))
+    .flatMap(step => {
+    if (step.key === 'unclaimed-rewards') {
+      return [{
+        ...step,
+        body: <>Everything you log on Today lands here as XP and shards. Click to view and claim them.</>,
+      }]
+    }
+    if (step.key === 'level-card') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Total XP determines your level. Earn it with your routines and goals on Today.
+            Levels 1–10 cost 100 XP each, then the cost grows in 50-XP steps every 10 levels.
+          </>
+        ),
+      }]
+    }
+    if (step.key === 'ring-chart') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Your XP splits across <strong>Strength</strong> (body), <strong>Intelligence</strong>{' '}
+            (mind and skills), <strong>Charisma</strong> (people) and <strong>Discipline</strong>{' '}
+            (keeping your word to yourself). Each routine and goal on Today picks one.
+          </>
+        ),
+      }]
+    }
+    if (step.key === 'streak-multipliers') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Streak = consecutive days with any activity. Hit 10+ XP in an attribute daily (5+ for
+            Discipline) to grow its multiplier, and your shard rewards scale with it. Miss a day
+            and the streak softly decays instead of resetting.
+          </>
+        ),
+      }]
+    }
+    if (step.key !== 'tab-nav') return [step]
+    return [
+      {
+        ...step,
+        title: `${tabCountWord} tabs`,
+        body: tabNavBody,
+      },
+      {
+        key: 'today-hub',
+        tab: 'today',
+        title: 'Today: your new home',
+        body: (
+          <>
+            Your routines, growth goals and the coach in one place, built from your own
+            goals. Tell the coach what you did and it turns into XP. When the tour ends,
+            short tips will point out each part as you use it.
+          </>
+        ),
+      },
+    ]
+  })
+}

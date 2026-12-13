@@ -8,6 +8,7 @@ export interface CommunityUserSnapshot {
     strength: number
     intelligence: number
     charisma: number
+    discipline?: number
   }
   activeDays: number
   memberSince: string

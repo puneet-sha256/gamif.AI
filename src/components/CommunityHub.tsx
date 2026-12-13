@@ -162,6 +162,7 @@ const CommunityHub: React.FC<CommunityHubProps> = ({
         <span><strong>{player.attributes.strength}</strong> Strength</span>
         <span><strong>{player.attributes.intelligence}</strong> Intelligence</span>
         <span><strong>{player.attributes.charisma}</strong> Charisma</span>
+        {(player.attributes.discipline ?? 0) > 0 && <span><strong>{player.attributes.discipline}</strong> Discipline</span>}
         <span>Joined {new Date(player.memberSince).toLocaleDateString()}</span>
       </div>
     </li>

@@ -13,6 +13,7 @@ interface SystemIconProps {
     | 'appearance'
     | 'tour'
     | 'logout'
+    | 'today'
   size?: number
 }
 
@@ -122,6 +123,14 @@ const SystemIcon: React.FC<SystemIconProps> = ({ name, size = 20 }) => {
       return (
         <svg {...commonProps}>
           <path d="M10 5H5.5v14H10M14 8l4 4-4 4M18 12H9" />
+        </svg>
+      )
+    case 'today':
+      return (
+        <svg {...commonProps}>
+          <rect x="4.75" y="5.5" width="14.5" height="13.75" rx="2" />
+          <path d="M8.5 3.75v3.5M15.5 3.75v3.5M4.75 10h14.5" />
+          <circle cx="12" cy="14.5" r="1.75" />
         </svg>
       )
   }

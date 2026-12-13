@@ -1,7 +1,7 @@
 import type { Container, JSONObject } from '@azure/cosmos'
 import type { User, GeneratedTasks } from '../../shared/types'
 import type { IUserRepository, UserMutation } from './interfaces'
-import type { SubDoc, SubDocType, ProfileSubDoc, TasksSubDoc, ShopSubDoc, HistorySubDoc, RewardsSubDoc, CatalogSubDoc } from './types'
+import type { SubDoc, SubDocType, ProfileSubDoc, TasksSubDoc, ShopSubDoc, HistorySubDoc, RewardsSubDoc, CatalogSubDoc, RevampSubDoc } from './types'
 import { FIELD_TO_SUBDOC } from './types'
 import { getUsersContainer } from './cosmosClient'
 import { logger } from '../../utils/logger'
@@ -24,6 +24,7 @@ export class CosmosUserRepository implements IUserRepository {
     const history = subDocs.find(d => d.type === 'history') as HistorySubDoc | undefined
     const rewards = subDocs.find(d => d.type === 'rewards') as RewardsSubDoc | undefined
     const catalog = subDocs.find(d => d.type === 'catalog') as CatalogSubDoc | undefined
+    const revamp = subDocs.find(d => d.type === 'revamp') as RevampSubDoc | undefined
 
     return {
       id: profile.userId,
@@ -49,6 +50,7 @@ export class CosmosUserRepository implements IUserRepository {
       taskHistory: history?.taskHistory,
       unclaimedRewards: rewards?.unclaimedRewards,
       catalog: catalog?.catalog,
+      revamp: revamp?.revamp,
     }
   }
 
@@ -204,6 +206,15 @@ export class CosmosUserRepository implements IUserRepository {
         resourceBody: {
           id: 'rewards', type: 'rewards', userId: user.id,
           unclaimedRewards: user.unclaimedRewards,
+        } as unknown as JSONObject,
+      })
+    }
+    if (user.revamp) {
+      operations.push({
+        operationType: 'Upsert',
+        resourceBody: {
+          id: 'revamp', type: 'revamp', userId: user.id,
+          revamp: user.revamp,
         } as unknown as JSONObject,
       })
     }

@@ -11,17 +11,21 @@ export interface AchievementView {
   target: number
 }
 
+type AttributeName = 'Strength' | 'Intelligence' | 'Charisma' | 'Discipline'
+
 export interface ProgressAnalytics {
   totalActiveDays: number
   currentActiveStreak: number
   last30DaysXp: number
   averageXpPerActiveDay: number
   bestDayXp: number
-  bestCategory: 'Strength' | 'Intelligence' | 'Charisma' | 'Balanced'
+  bestCategory: AttributeName | 'Balanced'
   categoryXp: {
     Strength: number
     Intelligence: number
     Charisma: number
+    /** Present once the user has earned Discipline (Today revamp) */
+    Discipline?: number
   }
 }
 
@@ -52,18 +56,19 @@ export function calculateProgressAnalytics(user: User, now = new Date()): Progre
   const cutoffDate = isoDate(cutoff)
   const recent = activities.filter(activity => activity.date >= cutoffDate)
   const active = activities.filter(activity => activity.total > 0)
-  const categoryXp = activities.reduce(
-    (totals, activity) => ({
-      Strength: totals.Strength + activity.strength,
-      Intelligence: totals.Intelligence + activity.intelligence,
-      Charisma: totals.Charisma + activity.charisma,
+  const totals = activities.reduce(
+    (sums, activity) => ({
+      Strength: sums.Strength + activity.strength,
+      Intelligence: sums.Intelligence + activity.intelligence,
+      Charisma: sums.Charisma + activity.charisma,
+      Discipline: sums.Discipline + (activity.discipline ?? 0),
     }),
-    { Strength: 0, Intelligence: 0, Charisma: 0 }
+    { Strength: 0, Intelligence: 0, Charisma: 0, Discipline: 0 }
   )
+  const { Discipline, ...coreXp } = totals
+  const categoryXp: ProgressAnalytics['categoryXp'] = Discipline > 0 ? totals : coreXp
 
-  const categoryEntries = Object.entries(categoryXp) as Array<
-    ['Strength' | 'Intelligence' | 'Charisma', number]
-  >
+  const categoryEntries = Object.entries(categoryXp) as Array<[AttributeName, number]>
   const sortedCategories = [...categoryEntries].sort((a, b) => b[1] - a[1])
   const bestCategory =
     sortedCategories[0][1] === sortedCategories[1][1] ? 'Balanced' : sortedCategories[0][0]
@@ -102,7 +107,7 @@ export function getAchievements(
 ): AchievementView[] {
   const analytics = calculateProgressAnalytics(user)
   const level = calculateActualLevel(user.stats?.experience || 0)
-  const balanceValues = Object.values(analytics.categoryXp)
+  const balanceValues = Object.values(analytics.categoryXp).map(value => value ?? 0)
   const hasBalancedGrowth =
     balanceValues.every(value => value >= 100) &&
     Math.max(...balanceValues) - Math.min(...balanceValues) <= Math.max(...balanceValues) * 0.35

@@ -53,6 +53,8 @@
   --color-intelligence-bg: rgba(59, 130, 246, 0.08);
   --color-charisma: #8b5cf6;
   --color-charisma-bg: rgba(139, 92, 246, 0.08);
+  --color-discipline: #d97706;
+  --color-discipline-bg: rgba(217, 119, 6, 0.08);
 
   /* Functional */
   --color-success: #22c55e;
@@ -148,6 +150,8 @@
   --color-intelligence-bg: rgba(96, 165, 250, 0.12);
   --color-charisma: #a78bfa;
   --color-charisma-bg: rgba(167, 139, 250, 0.12);
+  --color-discipline: #fbbf24;
+  --color-discipline-bg: rgba(251, 191, 36, 0.12);
 
   /* Functional */
   --color-success: #4ade80;

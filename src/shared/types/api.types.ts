@@ -43,6 +43,7 @@ export interface ExperienceUpdateRequest {
   strengthDelta?: number;
   intelligenceDelta?: number;
   charismaDelta?: number;
+  disciplineDelta?: number;
   activityDate?: string; // Optional activity date (YYYY-MM-DD) for activity history
 }
 

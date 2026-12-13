@@ -16,6 +16,16 @@ import {
 } from './src/server/routes/userRoutes'
 import { healthCheck } from './src/server/routes/healthRoutes'
 import { submitFeedback } from './src/server/routes/feedbackRoutes'
+import { submitDesignFeedback, listDesignFeedback } from './src/server/routes/designFeedbackRoutes'
+import {
+  getReminders, saveReminderSettings, subscribeReminders, unsubscribeReminders,
+  sendTestReminder, getReminderMessage, startReminderScheduler
+} from './src/server/routes/reminderRoutes'
+import {
+  getRevampState, saveRoutine, deleteRoutine, checkInRoutine, saveGoal, deleteGoal,
+  logGrowthActivity, logNewActivity, logQuit, logCourage, logRest, setMode,
+  scoreVerdict, undoEvent, coachMessage, suggestGoal
+} from './src/server/routes/revampRoutes'
 import { previewProduct } from './src/server/routes/productRoutes'
 import {
   acceptPartyInvite,
@@ -193,6 +203,36 @@ app.post('/api/community/party/invite', serializeCommunityRequest(inviteToParty)
 app.post('/api/community/party/accept', serializeCommunityRequest(acceptPartyInvite))
 app.post('/api/community/party/leave', serializeCommunityRequest(leaveParty))
 
+// Design feedback from prototypes and the revamp test build (stored locally)
+app.post('/api/design-feedback', submitDesignFeedback)
+app.get('/api/design-feedback', listDesignFeedback)
+
+// Today (reward engine revamp)
+app.get('/api/revamp/:sessionId', getRevampState)
+app.post('/api/revamp/routine', saveRoutine)
+app.delete('/api/revamp/routine', deleteRoutine)
+app.post('/api/revamp/checkin', checkInRoutine)
+app.post('/api/revamp/goal', saveGoal)
+app.delete('/api/revamp/goal', deleteGoal)
+app.post('/api/revamp/log', logGrowthActivity)
+app.post('/api/revamp/new-activity', logNewActivity)
+app.post('/api/revamp/quit', logQuit)
+app.post('/api/revamp/courage', logCourage)
+app.post('/api/revamp/rest', logRest)
+app.post('/api/revamp/mode', setMode)
+app.post('/api/revamp/verdict', scoreVerdict)
+app.post('/api/revamp/undo', undoEvent)
+app.post('/api/revamp/coach', coachMessage)
+app.post('/api/revamp/suggest-goal', suggestGoal)
+
+// Start- and end-of-day reminders (Web Push)
+app.get('/api/reminders/message', getReminderMessage)
+app.get('/api/reminders/:sessionId', getReminders)
+app.post('/api/reminders/settings', saveReminderSettings)
+app.post('/api/reminders/subscribe', subscribeReminders)
+app.post('/api/reminders/unsubscribe', unsubscribeReminders)
+app.post('/api/reminders/test', sendTestReminder)
+
 // -----------------------------
 //  Serve built frontend (Vite dist)
 // -----------------------------
@@ -210,6 +250,7 @@ app.get(/^\/(?!api($|\/)).*/, (_req, res) => {
 // -----------------------------
 async function startServer() {
   await initializeData()
+  startReminderScheduler()
 
   app.listen(PORT, () => {
     logger.custom('🚀', `Solo Leveling API Server running on http://localhost:${PORT}`)

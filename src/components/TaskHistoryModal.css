@@ -165,6 +165,10 @@
   border-left-color: var(--color-charisma);
 }
 
+.task-history-item.discipline {
+  border-left-color: var(--color-discipline);
+}
+
 /* --- Item Header --- */
 .task-history-item-header {
   display: flex;

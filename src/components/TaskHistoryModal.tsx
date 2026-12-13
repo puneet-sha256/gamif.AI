@@ -37,7 +37,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
     const icons: { [key: string]: string } = {
       'Strength': '💪',
       'Intelligence': '🧠',
-      'Charisma': '✨'
+      'Charisma': '✨',
+      'Discipline': '🎯'
     }
     return icons[category] || '📌'
   }
@@ -46,7 +47,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
     const colors: { [key: string]: string } = {
       'Strength': 'strength',
       'Intelligence': 'intelligence',
-      'Charisma': 'charisma'
+      'Charisma': 'charisma',
+      'Discipline': 'discipline'
     }
     return colors[category] || 'default'
   }
@@ -56,7 +58,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
       'exact': 'Exact Match',
       'similar': 'Similar Match',
       'goal-aligned': 'Goal Aligned',
-      'unrelated': 'Unrelated'
+      'unrelated': 'Unrelated',
+      'today': 'Today'
     }
     return labels[matchType] || matchType
   }
@@ -66,7 +69,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
       'exact': '✅',
       'similar': '🔄',
       'goal-aligned': '🎯',
-      'unrelated': '📌'
+      'unrelated': '📌',
+      'today': '☀️'
     }
     return icons[matchType] || '•'
   }

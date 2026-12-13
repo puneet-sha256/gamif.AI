@@ -70,7 +70,7 @@ instead of inventing a price.
 
 ### 🎯 **RPG Character System**
 - **Dynamic Level Calculation** - Experience-based leveling with scaling formula
-- **Attribute System** - Strength, Intelligence, and Charisma attributes
+- **Attribute System** - Strength, Intelligence, and Charisma attributes, plus Discipline (kept commitments) in the opt-in Today revamp
 - **Experience Distribution** - Visual breakdown of skill development
 - **Progress Tracking** - Real-time level progression with experience bars
 
@@ -252,7 +252,7 @@ await userService.claimRewards({
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/sharmapuneet_microsoft/gamif.AI.git
+   git clone https://github.com/puneet-sha256/gamif.AI.git
    cd gamif.AI
    ```
 
@@ -329,6 +329,8 @@ await userService.claimRewards({
    | `COSMOS_KEY` | Azure Cosmos DB primary key | `your-cosmos-key` |
    | `COSMOS_DATABASE` | Azure Cosmos DB database name | `gamifai-db` |
    | `STORAGE_MODE` | Data backend: `file`, `cosmos`, or `migration` | `file` |
+   | `VITE_ENABLE_REVAMP` | Shows the **Today** revamp (routines, growth/quit/courage goals, coach, reminders, teaching bubbles, feedback button, Discipline attribute) in place of the Tasks tab and AI task generation; Journey and Guild tabs appear at Levels 5 and 10. Set in `.env.production` (live in production); for local dev put it in the gitignored `.env.development.local`. | `true` |
+   | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_JWK` | Optional Web Push keys for Today reminders; generated into `data/vapid.json` when not set | `BC9x...` / `{"kty":"EC",...}` |
 
    #### **Important Security Notes**
 
@@ -340,7 +342,7 @@ await userService.claimRewards({
 
 4. **Start the application**
    ```bash
-   npm run start
+   npm run dev:full
    ```
 
    This command runs both the backend server and frontend client concurrently:

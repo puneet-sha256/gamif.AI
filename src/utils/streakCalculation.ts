@@ -6,14 +6,24 @@
 
 import type { ActivityHistory, DailyActivity, StreakCache } from '../shared/types/user.types'
 
+/** Discipline pays a fixed 5 XP per kept commitment, so one kept item a day counts for its streak */
+export const DISCIPLINE_STREAK_MIN_XP = 5
+const STREAK_MIN_XP = 10
+
+/** Advances a multiplier streak for one day: +1 when the day qualifies, soft decay otherwise */
+function stepStreak(streak: number, xp: number | undefined, minXp = STREAK_MIN_XP): number {
+  return (xp ?? 0) >= minXp ? streak + 1 : applyStreakDecay(streak)
+}
+
 /**
  * Multiplier streaks - used for calculating reward bonuses
- * Requires 10+ XP per day, uses soft decay on missed days
+ * Requires 10+ XP per day (5+ for Discipline), uses soft decay on missed days
  */
 export interface CategoryStreaks {
   strengthStreak: number
   intelligenceStreak: number
   charismaStreak: number
+  disciplineStreak: number
 }
 
 /**
@@ -24,12 +34,14 @@ export interface DisplayStreaks {
   strengthStreak: number
   intelligenceStreak: number
   charismaStreak: number
+  disciplineStreak: number
 }
 
 export interface StreakMultipliers {
   strengthMultiplier: number
   intelligenceMultiplier: number
   charismaMultiplier: number
+  disciplineMultiplier: number
 }
 
 /**
@@ -104,7 +116,8 @@ export function calculateDisplayStreaks(
   const streaks: DisplayStreaks = {
     strengthStreak: 0,
     intelligenceStreak: 0,
-    charismaStreak: 0
+    charismaStreak: 0,
+    disciplineStreak: 0
   }
 
   if (activities.length === 0) {
@@ -119,7 +132,8 @@ export function calculateDisplayStreaks(
   const categoryActive = {
     strength: true,
     intelligence: true,
-    charisma: true
+    charisma: true,
+    discipline: true
   }
   
   // Start from yesterday and work backwards
@@ -133,7 +147,7 @@ export function calculateDisplayStreaks(
     iterationCount++
     
     // If all categories have broken, we can stop
-    if (!categoryActive.strength && !categoryActive.intelligence && !categoryActive.charisma) {
+    if (!categoryActive.strength && !categoryActive.intelligence && !categoryActive.charisma && !categoryActive.discipline) {
       break
     }
     
@@ -168,6 +182,14 @@ export function calculateDisplayStreaks(
         categoryActive.charisma = false
       }
     }
+
+    if (categoryActive.discipline) {
+      if ((activity.discipline ?? 0) > 0) {
+        streaks.disciplineStreak++
+      } else {
+        categoryActive.discipline = false
+      }
+    }
     
     // Move to previous day
     currentDate = getPreviousDate(currentDate)
@@ -191,7 +213,8 @@ function calculateStreakFromScratch(
   const streaks: CategoryStreaks = {
     strengthStreak: 0,
     intelligenceStreak: 0,
-    charismaStreak: 0
+    charismaStreak: 0,
+    disciplineStreak: 0
   }
 
   if (activities.length === 0) {
@@ -221,6 +244,7 @@ function calculateStreakFromScratch(
         streaks.strengthStreak = applyStreakDecay(streaks.strengthStreak)
         streaks.intelligenceStreak = applyStreakDecay(streaks.intelligenceStreak)
         streaks.charismaStreak = applyStreakDecay(streaks.charismaStreak)
+        streaks.disciplineStreak = applyStreakDecay(streaks.disciplineStreak)
       }
     }
     
@@ -242,6 +266,8 @@ function calculateStreakFromScratch(
     } else {
       streaks.charismaStreak = applyStreakDecay(streaks.charismaStreak)
     }
+
+    streaks.disciplineStreak = stepStreak(streaks.disciplineStreak, activity.discipline, DISCIPLINE_STREAK_MIN_XP)
     
     lastProcessedDate = activity.date
   }
@@ -267,7 +293,8 @@ function calculateIncrementalStreak(
   const streaks: CategoryStreaks = {
     strengthStreak: cache.strengthStreak,
     intelligenceStreak: cache.intelligenceStreak,
-    charismaStreak: cache.charismaStreak
+    charismaStreak: cache.charismaStreak,
+    disciplineStreak: cache.disciplineStreak ?? 0
   }
 
   // Create a map for quick date lookup
@@ -288,6 +315,7 @@ function calculateIncrementalStreak(
       streaks.strengthStreak = applyStreakDecay(streaks.strengthStreak)
       streaks.intelligenceStreak = applyStreakDecay(streaks.intelligenceStreak)
       streaks.charismaStreak = applyStreakDecay(streaks.charismaStreak)
+      streaks.disciplineStreak = applyStreakDecay(streaks.disciplineStreak)
     } else {
       // Check each category independently
       if (activity.strength >= 10) {
@@ -307,6 +335,8 @@ function calculateIncrementalStreak(
       } else {
         streaks.charismaStreak = applyStreakDecay(streaks.charismaStreak)
       }
+
+      streaks.disciplineStreak = stepStreak(streaks.disciplineStreak, activity.discipline, DISCIPLINE_STREAK_MIN_XP)
     }
   }
 
@@ -342,7 +372,8 @@ export function calculateStreaksFromHistory(
     return {
       strengthStreak: 0,
       intelligenceStreak: 0,
-      charismaStreak: 0
+      charismaStreak: 0,
+      disciplineStreak: 0
     }
   }
 
@@ -364,7 +395,8 @@ export function calculateStreaksFromHistory(
     return {
       strengthStreak: cache.strengthStreak,
       intelligenceStreak: cache.intelligenceStreak,
-      charismaStreak: cache.charismaStreak
+      charismaStreak: cache.charismaStreak,
+      disciplineStreak: cache.disciplineStreak ?? 0
     }
   }
   
@@ -427,18 +459,22 @@ export function updateStreakCache(
     } else {
       updatedStreaks.charismaStreak = applyStreakDecay(updatedStreaks.charismaStreak)
     }
+
+    updatedStreaks.disciplineStreak = stepStreak(updatedStreaks.disciplineStreak, activity.discipline, DISCIPLINE_STREAK_MIN_XP)
   } else {
     // No activity found (edge case) - apply decay to all categories
     updatedStreaks.strengthStreak = applyStreakDecay(updatedStreaks.strengthStreak)
     updatedStreaks.intelligenceStreak = applyStreakDecay(updatedStreaks.intelligenceStreak)
     updatedStreaks.charismaStreak = applyStreakDecay(updatedStreaks.charismaStreak)
+    updatedStreaks.disciplineStreak = applyStreakDecay(updatedStreaks.disciplineStreak)
   }
   
   return {
     asOfDate: activityDate,
     strengthStreak: updatedStreaks.strengthStreak,
     intelligenceStreak: updatedStreaks.intelligenceStreak,
-    charismaStreak: updatedStreaks.charismaStreak
+    charismaStreak: updatedStreaks.charismaStreak,
+    disciplineStreak: updatedStreaks.disciplineStreak
   }
 }
 
@@ -452,7 +488,8 @@ export function getStreakMultipliers(streaks: CategoryStreaks): StreakMultiplier
   return {
     strengthMultiplier: calculateStreakMultiplier(streaks.strengthStreak),
     intelligenceMultiplier: calculateStreakMultiplier(streaks.intelligenceStreak),
-    charismaMultiplier: calculateStreakMultiplier(streaks.charismaStreak)
+    charismaMultiplier: calculateStreakMultiplier(streaks.charismaStreak),
+    disciplineMultiplier: calculateStreakMultiplier(streaks.disciplineStreak)
   }
 }
 

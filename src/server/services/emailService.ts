@@ -1,4 +1,4 @@
-import { EmailClient } from '@azure/communication-email'
+import type { EmailClient } from '@azure/communication-email'
 import { logger } from '../../utils/logger'
 import type { FeedbackSubmission, User } from '../../shared/types'
 
@@ -28,12 +28,14 @@ function feedbackRow(label: string, value: string | undefined): string {
   `
 }
 
-function getEmailClient(): EmailClient {
+// Loaded on first send so the server can start without the ACS SDK (file-mode local dev).
+async function getEmailClient(): Promise<EmailClient> {
   if (!emailClient) {
     if (!connectionString) {
       throw new Error('ACS_CONNECTION_STRING environment variable is not set')
     }
-    emailClient = new EmailClient(connectionString)
+    const { EmailClient: Client } = await import('@azure/communication-email')
+    emailClient = new Client(connectionString)
   }
   return emailClient
 }
@@ -48,7 +50,7 @@ export async function sendPasswordResetEmail(
       return { success: false, error: 'Email sender not configured' }
     }
 
-    const client = getEmailClient()
+    const client = await getEmailClient()
 
     const message = {
       senderAddress,
@@ -120,7 +122,7 @@ export async function sendOtpEmail(
       return { success: false, error: 'Email sender not configured' }
     }
 
-    const client = getEmailClient()
+    const client = await getEmailClient()
 
     const message = {
       senderAddress,
@@ -194,7 +196,7 @@ export async function sendFeedbackEmail(
       return { success: false, error: 'Email sender not configured' }
     }
 
-    const client = getEmailClient()
+    const client = await getEmailClient()
     const label = feedback.type === 'bug' ? 'Bug report' : 'Feature request'
     const safeSubjectTitle = feedback.title.replace(/[\r\n]+/g, ' ').slice(0, 100)
     const message = {

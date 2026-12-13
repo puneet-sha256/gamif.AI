@@ -553,6 +553,12 @@
   background: var(--color-charisma-bg);
 }
 
+.streak-card.discipline-streak {
+  color: var(--color-discipline);
+  border-left-color: var(--color-discipline);
+  background: var(--color-discipline-bg);
+}
+
 .streak-card:hover {
   box-shadow: var(--shadow-md);
   border-color: currentColor;
@@ -813,9 +819,14 @@
   background: var(--color-charisma);
 }
 
+.discipline-color {
+  background: var(--color-discipline);
+}
+
 .strength-segment,
 .intelligence-segment,
-.charisma-segment {
+.charisma-segment,
+.discipline-segment {
   transition: all 0.3s ease;
 }
 

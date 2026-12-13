@@ -24,7 +24,7 @@ const JourneyHub: React.FC<JourneyHubProps> = ({ user, socialCounts }) => {
   const achievementsUnlocked = level >= 5
   const unlockedCount = achievements.filter(achievement => achievement.unlocked).length
   const bossProgress = Math.min(100, (campaign.personalDamage / campaign.targetXp) * 100)
-  const categoryTotal = Object.values(analytics.categoryXp).reduce((sum, value) => sum + value, 0)
+  const categoryTotal = Object.values(analytics.categoryXp).reduce((sum, value) => sum + (value ?? 0), 0)
 
   return (
     <div className="tab-content progression-hub" data-tour="journey-hub">

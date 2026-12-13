@@ -2,7 +2,7 @@ import './Dashboard.css'
 import { useAuth } from '../contexts/AuthContext'
 import { useAlert } from '../contexts/AlertContext'
 import { useConfirm } from '../contexts/ConfirmContext'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import StatCard from './StatCard'
 import TaskItem from './TaskItem'
 import ShopItem from './ShopItem'
@@ -23,7 +23,15 @@ import FeedbackModal from './FeedbackModal'
 import FollowRequestsModal from './FollowRequestsModal'
 import SystemIcon from './SystemIcon'
 import AccountMenu from './AccountMenu'
-import { ONBOARDING_TOUR_STEPS } from './onboardingTourSteps'
+import { tourStepsFor } from './onboardingTourSteps'
+import TodayHub from './revamp/TodayHub'
+import QuickFeedback from './revamp/QuickFeedback'
+import { resetTeachingBubbles } from './revamp/bubbleContext'
+import { REVAMP_ENABLED } from '../client/revampFlag'
+
+// Levels at which the Today revamp shows the Journey and Guild tabs
+const JOURNEY_LEVEL = 5
+const GUILD_LEVEL = 10
 import { communityService, type CommunityState } from '../client/services/communityService'
 import {
   mapGeneratedTasksToTaskItems,
@@ -39,19 +47,29 @@ import { userService } from '../client/services/userService'
 import { shopService } from '../client/services/shopService'
 import { apiClient } from '../client/services/apiClient'
 import { calculateLevelProgress } from '../utils/levelCalculation'
-import { calculateStreakMultiplier, formatMultiplier, calculateStreaksFromHistory, calculateDisplayStreaks } from '../utils/streakCalculation'
+import { calculateStreakMultiplier, formatMultiplier, calculateStreaksFromHistory, calculateDisplayStreaks, DISCIPLINE_STREAK_MIN_XP } from '../utils/streakCalculation'
 
 interface DashboardProps {
   onLogout: () => void
 }
 
-type TabType = 'profile' | 'tasks' | 'inventory' | 'shop' | 'journey' | 'guild'
+type TabType = 'today' | 'profile' | 'tasks' | 'inventory' | 'shop' | 'journey' | 'guild'
+
+const TAB_NAMES: Record<TabType, string> = {
+  today: 'Today',
+  profile: 'Profile',
+  tasks: 'Tasks',
+  inventory: 'Inventory',
+  shop: 'Shop',
+  journey: 'Journey',
+  guild: 'Guild',
+}
 
 const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const { user, logout, editGeneratedTask, deleteGeneratedTask, addUserTask, addShopItem, deleteShopItem, getShopItems, buyShopItem, useInventoryItem, updateUser, refreshUser, refreshUserTasks } = useAuth()
   const { showSuccess, showError, showWarning, showInfo } = useAlert()
   const { showConfirm } = useConfirm()
-  const [activeTab, setActiveTab] = useState<TabType>('profile')
+  const [activeTab, setActiveTab] = useState<TabType>(REVAMP_ENABLED ? 'today' : 'profile')
   const [communityState, setCommunityState] = useState<CommunityState>({
     followers: [],
     following: [],
@@ -106,6 +124,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     if (markCompleted && tourStorageKey) {
       try { window.localStorage.setItem(tourStorageKey, 'true') } catch { /* no-op */ }
     }
+    // Hand over to the Today teaching bubbles
+    if (REVAMP_ENABLED) setActiveTab('today')
+  }
+
+  const showTodayTips = () => {
+    if (!user?.id) return
+    resetTeachingBubbles(user.id)
+    setActiveTab('today')
   }
 
   const relaunchTour = () => {
@@ -143,27 +169,30 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Generate tasks if user has goals but no tasks yet
+  // Generate tasks once the user has goals and a calibrated catalog but no tasks yet.
+  // Attempted once per user per visit: the server rejects generation before calibration, and
+  // retrying on every user refresh would loop. The Today revamp replaces AI tasks, so it skips this.
+  const taskGenerationAttempted = useRef<string | null>(null)
   useEffect(() => {
     const generateInitialTasks = async () => {
-      if (user && user.goalsData && user.profileData && !hasGeneratedTasks(user.generatedTasks)) {
-        setIsLoadingTasks(true)
-        const sessionId = userDatabase.getSessionId()
-        if (sessionId) {
-          try {
-            await aiService.generateTasks(sessionId, user.goalsData, user.profileData)
-            // User will be refreshed automatically by the AI service
-            await refreshUserTasks()
-          } catch (error) {
-            console.error('❌ Dashboard: Error generating tasks:', error)
-          } finally {
-            setIsLoadingTasks(false)
-          }
+      if (REVAMP_ENABLED) return
+      if (!user?.id || !user.goalsData || !user.profileData || !user.catalog) return
+      if (hasGeneratedTasks(user.generatedTasks) || taskGenerationAttempted.current === user.id) return
+      taskGenerationAttempted.current = user.id
+      setIsLoadingTasks(true)
+      const sessionId = userDatabase.getSessionId()
+      if (sessionId) {
+        try {
+          const result = await aiService.generateTasks(sessionId, user.goalsData, user.profileData)
+          if (result.success) await refreshUserTasks()
+        } catch (error) {
+          console.error('❌ Dashboard: Error generating tasks:', error)
         }
       }
+      setIsLoadingTasks(false)
     }
     generateInitialTasks()
-  }, [user?.id, user?.goalsData, user?.profileData, refreshUserTasks])
+  }, [user?.id, user?.catalog, user?.goalsData, user?.profileData, user?.generatedTasks, refreshUserTasks])
 
   // Handle task edit - opens modal with task data
   const handleEditTask = (taskId: string, category: 'Strength' | 'Intelligence' | 'Charisma') => {
@@ -432,6 +461,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         strengthXP: number,
         intelligenceXP: number,
         charismaXP: number,
+        disciplineXP: number,
         totalXP: number,
         totalShards: number
       }>()
@@ -445,6 +475,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             strengthXP: 0,
             intelligenceXP: 0,
             charismaXP: 0,
+            disciplineXP: 0,
             totalXP: 0,
             totalShards: 0
           })
@@ -461,11 +492,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           dateGroup.intelligenceXP += activity.xpEarned
         } else if (activity.category === 'Charisma') {
           dateGroup.charismaXP += activity.xpEarned
+        } else if (activity.category === 'Discipline') {
+          dateGroup.disciplineXP += activity.xpEarned
         }
       })
       
       // Step 1: Claim rewards for each date and check for level-ups
       let allSuccess = true
+      const claimedDates: string[] = []
       let leveledUp = false
       let newLevel = currentLevel
       let totalBaseShards = 0
@@ -477,7 +511,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         const baseShardsBreakdown = {
           strength: 0,
           intelligence: 0,
-          charisma: 0
+          charisma: 0,
+          discipline: 0
         }
         
         dateRewards.activities.forEach(activity => {
@@ -487,6 +522,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             baseShardsBreakdown.intelligence = Number((baseShardsBreakdown.intelligence + activity.shardsEarned).toFixed(2))
           } else if (activity.category === 'Charisma') {
             baseShardsBreakdown.charisma = Number((baseShardsBreakdown.charisma + activity.shardsEarned).toFixed(2))
+          } else if (activity.category === 'Discipline') {
+            baseShardsBreakdown.discipline = Number((baseShardsBreakdown.discipline + activity.shardsEarned).toFixed(2))
           }
         })
 
@@ -494,16 +531,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         console.log('📦 Base shards breakdown:', baseShardsBreakdown)
         console.log('💰 Total shards:', dateRewards.totalShards)
         
-        const result = await userService.claimRewards({
-          sessionId,
-          totalXP: dateRewards.totalXP,
-          totalShards: dateRewards.totalShards,
-          strengthXP: dateRewards.strengthXP,
-          intelligenceXP: dateRewards.intelligenceXP,
-          charismaXP: dateRewards.charismaXP,
-          activityDate: date,
-          baseShardsBreakdown
-        })
+        let result: Awaited<ReturnType<typeof userService.claimRewards>>
+        try {
+          result = await userService.claimRewards({
+            sessionId,
+            totalXP: dateRewards.totalXP,
+            totalShards: dateRewards.totalShards,
+            strengthXP: dateRewards.strengthXP,
+            intelligenceXP: dateRewards.intelligenceXP,
+            charismaXP: dateRewards.charismaXP,
+            disciplineXP: dateRewards.disciplineXP,
+            activityDate: date,
+            baseShardsBreakdown
+          })
+        } catch (claimError) {
+          console.error(`❌ Failed to claim rewards for date ${date}:`, claimError)
+          allSuccess = false
+          break
+        }
         
         console.log('🎯 Claim result:', {
           baseShards: result.baseShards,
@@ -514,7 +559,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         if (!result.success) {
           allSuccess = false
           console.error(`❌ Failed to claim rewards for date ${date}`)
+          break
         } else {
+          claimedDates.push(date)
           // Track base and final shards
           if (result.baseShards !== undefined && result.finalShards !== undefined) {
             totalBaseShards = Number((totalBaseShards + result.baseShards).toFixed(2))
@@ -593,7 +640,38 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         }
       } else {
         console.error('❌ Failed to claim rewards - API call failed')
-        showError('Failed to claim rewards. Please try again.')
+        // Dates that were already applied must not stay claimable, or a retry would award them twice
+        if (claimedDates.length > 0 && user.id) {
+          const remaining = rewards.activities.filter(
+            activity => !claimedDates.includes(activity.activityDate || new Date().toISOString().split('T')[0])
+          )
+          const sum = (category?: string, field: 'xpEarned' | 'shardsEarned' = 'xpEarned') => Number(remaining
+            .filter(activity => !category || activity.category === category)
+            .reduce((total, activity) => total + activity[field], 0)
+            .toFixed(2))
+          try {
+            await apiClient.put(`/user/${user.id}`, {
+              unclaimedRewards: remaining.length === 0 ? null : {
+                activities: remaining,
+                totalXP: sum(),
+                totalShards: sum(undefined, 'shardsEarned'),
+                categoryBreakdown: {
+                  Strength: { xp: sum('Strength'), shards: sum('Strength', 'shardsEarned') },
+                  Intelligence: { xp: sum('Intelligence'), shards: sum('Intelligence', 'shardsEarned') },
+                  Charisma: { xp: sum('Charisma'), shards: sum('Charisma', 'shardsEarned') },
+                  Discipline: { xp: sum('Discipline'), shards: sum('Discipline', 'shardsEarned') },
+                },
+                lastUpdated: new Date().toISOString(),
+              },
+            })
+            await refreshUserTasks()
+          } catch (clearError) {
+            console.error('❌ Error removing claimed dates from unclaimed rewards:', clearError)
+          }
+          showError('Some rewards were claimed, but not all. Please try again for the rest.')
+        } else {
+          showError('Failed to claim rewards. Please try again.')
+        }
       }
     } catch (error) {
       console.error('❌ Error claiming rewards:', error)
@@ -630,7 +708,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       const baseShardsBreakdown = {
         strength: activity.category === 'Strength' ? activity.shardsEarned : 0,
         intelligence: activity.category === 'Intelligence' ? activity.shardsEarned : 0,
-        charisma: activity.category === 'Charisma' ? activity.shardsEarned : 0
+        charisma: activity.category === 'Charisma' ? activity.shardsEarned : 0,
+        discipline: activity.category === 'Discipline' ? activity.shardsEarned : 0
       }
 
       // Step 1: Use the userService API to claim individual reward
@@ -641,6 +720,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         strengthXP,
         intelligenceXP,
         charismaXP,
+        disciplineXP: activity.category === 'Discipline' ? activity.xpEarned : 0,
         // Fallback to today's date if activityDate is missing (for backward compatibility)
         activityDate: activity.activityDate || new Date().toISOString().split('T')[0],
         baseShardsBreakdown
@@ -667,7 +747,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         const newCategoryBreakdown = {
           Strength: { xp: 0, shards: 0 },
           Intelligence: { xp: 0, shards: 0 },
-          Charisma: { xp: 0, shards: 0 }
+          Charisma: { xp: 0, shards: 0 },
+          Discipline: { xp: 0, shards: 0 }
         }
 
         updatedActivities.forEach(act => {
@@ -747,19 +828,22 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     const strength = user?.stats?.strength || 0
     const intelligence = user?.stats?.intelligence || 0
     const charisma = user?.stats?.charisma || 0
+    const discipline = user?.stats?.discipline || 0
     
     // If attributes don't sum to total experience, show as percentage distribution
-    const attributeSum = strength + intelligence + charisma
+    const attributeSum = strength + intelligence + charisma + discipline
     
     if (attributeSum === 0 || totalExp === 0) {
       return { 
         strength: 0, 
         intelligence: 0, 
         charisma: 0, 
+        discipline: 0,
         total: 0,
         strengthPercent: 0,
         intelligencePercent: 0,
-        charismaPercent: 0
+        charismaPercent: 0,
+        disciplinePercent: 0
       }
     }
     
@@ -767,10 +851,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       strength: strength,
       intelligence: intelligence,
       charisma: charisma,
+      discipline: discipline,
       total: totalExp,
       strengthPercent: (strength / totalExp * 100),
       intelligencePercent: (intelligence / totalExp * 100),
-      charismaPercent: (charisma / totalExp * 100)
+      charismaPercent: (charisma / totalExp * 100),
+      disciplinePercent: (discipline / totalExp * 100)
     }
   }
 
@@ -795,6 +881,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   }
 
   const userLevel = calculateLevelProgress(user.stats?.experience || 0).actualLevel
+  // Discipline is earned only through Today, so it shows with the revamp (or once a user has some)
+  const showDiscipline = REVAMP_ENABLED || (user.stats?.discipline ?? 0) > 0
+  // The Today revamp reveals Journey and Guild only once their level is reached
+  const journeyUnlocked = !REVAMP_ENABLED || userLevel >= JOURNEY_LEVEL
+  const guildUnlocked = !REVAMP_ENABLED || userLevel >= GUILD_LEVEL
+  const visibleTabCount = 4 + (journeyUnlocked ? 1 : 0) + (guildUnlocked ? 1 : 0)
+  const shownTab: TabType = (activeTab === 'journey' && !journeyUnlocked) || (activeTab === 'guild' && !guildUnlocked)
+    ? 'today'
+    : activeTab
 
   const renderProfileTab = () => (
     <div className="tab-content">
@@ -908,12 +1003,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         </div>
                       </div>
                     </div>
+
+                    {showDiscipline && (
+                      <div className="streak-card discipline-streak">
+                        <div className="streak-header">
+                          <span className="streak-icon">🎯</span>
+                          <span className="streak-category">Discipline</span>
+                        </div>
+                        <div className="streak-info">
+                          <div className="streak-count">
+                            {displayStreaks.disciplineStreak} day{displayStreaks.disciplineStreak !== 1 ? 's' : ''}
+                          </div>
+                          <div className="streak-multiplier">
+                            {formatMultiplier(calculateStreakMultiplier(multiplierStreaks.disciplineStreak))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )
               })()}
             </div>
             <p className="streak-description">
-              Streak shows consecutive days with any activity. Multipliers require 10+ XP daily and use soft decay. 
+              Streak shows consecutive days with any activity. Multipliers require 10+ XP daily{showDiscipline ? ` (${DISCIPLINE_STREAK_MIN_XP}+ for Discipline)` : ''} and use soft decay. 
               {user?.activityHistory?.streakCache && 
                 ` Multipliers cached: ${new Date(user.activityHistory.streakCache.asOfDate).toLocaleDateString()}`
               }
@@ -926,7 +1038,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <h3>Experience Distribution</h3>
             {(() => {
               const distribution = calculateAttributeDistribution()
-              const { strength, intelligence, charisma, total } = distribution
+              const { strength, intelligence, charisma, discipline, total } = distribution
               
               if (total === 0) {
                 return (
@@ -963,6 +1075,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               const strengthDash = (strengthAngle / 360) * circumference
               const intelligenceDash = (intelligenceAngle / 360) * circumference
               const charismaDash = (charismaAngle / 360) * circumference
+              const disciplineDash = (discipline / total) * circumference
 
               return (
                 <div className="experience-content">
@@ -1019,6 +1132,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         transform={`rotate(-90 ${radius} ${radius})`}
                         className="charisma-segment"
                       />
+
+                      {discipline > 0 && (
+                        <circle
+                          cx={radius}
+                          cy={radius}
+                          r={normalizedRadius}
+                          stroke="#d97706"
+                          strokeWidth={strokeWidth}
+                          fill="transparent"
+                          strokeDasharray={`${disciplineDash} ${circumference}`}
+                          strokeDashoffset={-(strengthDash + intelligenceDash + charismaDash)}
+                          transform={`rotate(-90 ${radius} ${radius})`}
+                          className="discipline-segment"
+                        />
+                      )}
                     </svg>
                     
                     <div className="ring-center-text">
@@ -1043,6 +1171,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                       <span className="legend-label">✨ Charisma</span>
                       <span className="legend-stats">{charisma} XP ({distribution.charismaPercent.toFixed(1)}%)</span>
                     </div>
+                    {showDiscipline && (
+                      <div className="legend-row">
+                        <div className="legend-color discipline-color"></div>
+                        <span className="legend-label">🎯 Discipline</span>
+                        <span className="legend-stats">{discipline} XP ({distribution.disciplinePercent.toFixed(1)}%)</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )
@@ -1055,6 +1190,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           <ActivityHeatmap
             activityHistory={user?.activityHistory}
             onCellClick={handleHeatmapCellClick}
+            showDiscipline={showDiscipline}
           />
         </div>
       </div>
@@ -1427,7 +1563,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   }
 
   const renderTabContent = () => {
-    switch (activeTab) {
+    switch (shownTab) {
+      case 'today':
+        return (
+          <TodayHub
+            user={user}
+            sessionId={userDatabase.getSessionId()}
+            bubblesEnabled={!showTour && !!user.catalog}
+            onRewardsChanged={refreshUserTasks}
+            unlockedTabs={{ journey: journeyUnlocked, guild: guildUnlocked }}
+          />
+        )
       case 'profile':
         return renderProfileTab()
       case 'tasks':
@@ -1529,13 +1675,27 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             username={user.username}
             onFeedback={() => setShowFeedback(true)}
             onReplayTour={relaunchTour}
+            onShowTips={REVAMP_ENABLED ? showTodayTips : undefined}
             onLogout={handleLogout}
           />
         </div>
       </div>
       
       <div className="dashboard-navigation">
-        <div className="nav-tabs" data-tour="tab-nav">
+        <div
+          className={REVAMP_ENABLED ? 'nav-tabs nav-tabs--counted' : 'nav-tabs'}
+          data-tour="tab-nav"
+          style={REVAMP_ENABLED ? ({ '--nav-count': visibleTabCount } as React.CSSProperties) : undefined}
+        >
+          {REVAMP_ENABLED && (
+            <button
+              className={`nav-tab ${activeTab === 'today' ? 'active' : ''}`}
+              onClick={() => setActiveTab('today')}
+            >
+              <span className="tab-icon"><SystemIcon name="today" /></span>
+              Today
+            </button>
+          )}
           <button 
             className={`nav-tab ${activeTab === 'profile' ? 'active' : ''}`}
             onClick={() => setActiveTab('profile')}
@@ -1543,13 +1703,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <span className="tab-icon"><SystemIcon name="profile" /></span>
             Profile
           </button>
-          <button 
-            className={`nav-tab ${activeTab === 'tasks' ? 'active' : ''}`}
-            onClick={() => setActiveTab('tasks')}
-          >
-            <span className="tab-icon"><SystemIcon name="tasks" /></span>
-            Tasks
-          </button>
+          {/* Today replaces AI tasks in the revamp */}
+          {!REVAMP_ENABLED && (
+            <button 
+              className={`nav-tab ${activeTab === 'tasks' ? 'active' : ''}`}
+              onClick={() => setActiveTab('tasks')}
+            >
+              <span className="tab-icon"><SystemIcon name="tasks" /></span>
+              Tasks
+            </button>
+          )}
           <button 
             className={`nav-tab ${activeTab === 'inventory' ? 'active' : ''}`}
             onClick={() => setActiveTab('inventory')}
@@ -1564,23 +1727,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <span className="tab-icon"><SystemIcon name="shop" /></span>
             Shop
           </button>
-          <button
-            className={`nav-tab ${activeTab === 'journey' ? 'active' : ''}`}
-            onClick={() => setActiveTab('journey')}
-          >
-            <span className="tab-icon"><SystemIcon name="journey" /></span>
-            Journey
-          </button>
-          <button
-            className={`nav-tab ${activeTab === 'guild' ? 'active' : ''}`}
-            onClick={() => setActiveTab('guild')}
-            aria-label={`Guild${userLevel < 10 ? ', unlocks at Level 10' : ''}`}
-          >
-            <span className="tab-icon">
-              <SystemIcon name="guild" />
-            </span>
-            Guild
-          </button>
+          {journeyUnlocked && (
+            <button
+              className={`nav-tab ${activeTab === 'journey' ? 'active' : ''}`}
+              onClick={() => setActiveTab('journey')}
+              data-bubble="tab-journey"
+            >
+              <span className="tab-icon"><SystemIcon name="journey" /></span>
+              Journey
+            </button>
+          )}
+          {guildUnlocked && (
+            <button
+              className={`nav-tab ${activeTab === 'guild' ? 'active' : ''}`}
+              onClick={() => setActiveTab('guild')}
+              aria-label={`Guild${userLevel < GUILD_LEVEL ? `, unlocks at Level ${GUILD_LEVEL}` : ''}`}
+              data-bubble="tab-guild"
+            >
+              <span className="tab-icon">
+                <SystemIcon name="guild" />
+              </span>
+              Guild
+            </button>
+          )}
         </div>
       </div>
       
@@ -1609,10 +1778,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         taskHistory={getTaskHistoryForDate(selectedDate)}
       />
 
-      {/* First-time onboarding tour */}
+      {/* First-time onboarding tour, after the rewards calibration so it highlights the real dashboard */}
       <OnboardingTour
-        isOpen={showTour}
-        steps={ONBOARDING_TOUR_STEPS}
+        isOpen={showTour && !showIntake}
+        steps={tourStepsFor(REVAMP_ENABLED, { journey: journeyUnlocked, guild: guildUnlocked })}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onComplete={() => closeTour(true)}
@@ -1631,6 +1800,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         onClose={closeFeedback}
         onSubmitted={showSuccess}
       />
+
+      {REVAMP_ENABLED && !showTour && !showIntake && (
+        <QuickFeedback userId={user.id} sessionId={userDatabase.getSessionId()} screen={TAB_NAMES[shownTab]} />
+      )}
 
       <FollowRequestsModal
         isOpen={showFollowRequests}

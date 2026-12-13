@@ -1,4 +1,5 @@
 import type { CatalogData } from './catalog.types'
+import type { RevampData } from './revamp.types'
 import type {
   CommunityIdentity,
   CommunityUserSnapshot,
@@ -23,7 +24,11 @@ export interface UserStats {
   strength: number
   intelligence: number
   charisma: number
+  discipline?: number // Earned only through Today (reward engine revamp); missing means 0
 }
+
+// Attribute a reward counts toward. Discipline only comes from Today routines and quit goals.
+export type RewardCategory = 'Strength' | 'Intelligence' | 'Charisma' | 'Discipline'
 
 // Task structure from Azure AI and user-created tasks
 export interface GeneratedTask {
@@ -102,7 +107,7 @@ export interface RewardRateBreakdown {
 export interface UnclaimedReward {
   activityName: string
   matchType: string
-  category: 'Strength' | 'Intelligence' | 'Charisma'
+  category: RewardCategory
   matchedTask?: string
   goalLink?: string
   effortRatio: number
@@ -115,7 +120,8 @@ export interface UnclaimedReward {
   signature?: string             // tag|category|modifier — used by feedback to find the catalog row
   tier?: RewardTier              // discrete tier from classifier
   tierMultiplier?: number        // 1.20 | 1.10 | 1.0 | 0.80 | 0
-  systemVersion?: 'v2'           // omit on v1 entries
+  systemVersion?: 'v2' | 'v3'    // omit on v1 entries; v3 = Today (reward engine revamp)
+  revampEventId?: string         // v3: the Today event that produced this reward
   rateBreakdown?: RewardRateBreakdown
 }
 
@@ -127,6 +133,7 @@ export interface UnclaimedRewards {
     Strength: { xp: number; shards: number }
     Intelligence: { xp: number; shards: number }
     Charisma: { xp: number; shards: number }
+    Discipline?: { xp: number; shards: number }
   }
   lastUpdated: string
 }
@@ -137,6 +144,7 @@ export interface DailyActivity {
   strength: number // XP earned in Strength
   intelligence: number // XP earned in Intelligence
   charisma: number // XP earned in Charisma
+  discipline?: number // XP earned in Discipline (missing means 0)
   total: number // Total XP earned
 }
 
@@ -145,6 +153,7 @@ export interface StreakCache {
   strengthStreak: number // Streak count as of asOfDate
   intelligenceStreak: number // Streak count as of asOfDate
   charismaStreak: number // Streak count as of asOfDate
+  disciplineStreak?: number // Streak count as of asOfDate (missing means 0)
 }
 
 export interface ActivityHistory {
@@ -157,7 +166,7 @@ export interface ActivityHistory {
 export interface CompletedTask {
   activityName: string
   matchType: string
-  category: 'Strength' | 'Intelligence' | 'Charisma'
+  category: RewardCategory
   matchedTask?: string
   goalLink?: string
   effortRatio: number
@@ -169,7 +178,8 @@ export interface CompletedTask {
   signature?: string
   tier?: RewardTier
   tierMultiplier?: number
-  systemVersion?: 'v2'
+  systemVersion?: 'v2' | 'v3'
+  revampEventId?: string
   rateBreakdown?: RewardRateBreakdown
 }
 
@@ -208,6 +218,7 @@ export interface User {
   party?: Party
   partyInvites?: PartyInvite[]
   feedbackSubmissionTimestamps?: string[]
+  revamp?: RevampData // Today: routines, growth/quit/courage goals and their events
 }
 
 export interface UserRegistration {
