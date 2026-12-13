@@ -8,6 +8,7 @@ import type {
   RevampData,
   RevampEvent,
   RevampGoal,
+  RemindersState,
   RevampStateResponse,
   Routine,
   User,
@@ -26,6 +27,8 @@ import { AttributeBadge, Spinner } from './RevampUI'
 import RoutineSheet from './RoutineSheet'
 import GoalSheet from './GoalSheet'
 import CoachSheet from './CoachSheet'
+import RemindersSheet from './RemindersSheet'
+import { reminderService } from '../../client/services/reminderService'
 import { CourageSheet, LogSheet, ModeSheet, ProfileSheet, RewardSheet, SlipSheet, type LogSubmit, type ModeSubmit } from './ActionSheets'
 import { TeachingBubbleProvider } from './TeachingBubble'
 import { useTeachingBubbles } from './bubbleContext'
@@ -81,6 +84,10 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
   const [coach, setCoach] = useState<{ message: string; proposals: CoachProposal[]; usedAI: boolean } | null>(null)
   const [morningNote, setMorningNote] = useState<Record<string, string>>({})
   const [busyIds, setBusyIds] = useState<string[]>([])
+  const [remindersOpen, setRemindersOpen] = useState(false)
+  const [reminders, setReminders] = useState<RemindersState | null>(null)
+  const [dismissedCards, setDismissedCards] = useState<string[]>([])
+  const coachInputRef = useRef<HTMLInputElement>(null)
 
   const { localDate: date, localTime: time } = clock
 
@@ -108,6 +115,20 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
   useEffect(() => {
     onReady(!!revamp)
   }, [revamp, onReady])
+
+  useEffect(() => {
+    if (sessionId) reminderService.get(sessionId).then(setReminders).catch(() => undefined)
+  }, [sessionId])
+
+  const cardKey = (kind: string) => `gamifai_daycard_${user.id}_${date}_${kind}`
+  const dismissCard = (kind: string) => {
+    try { window.localStorage.setItem(cardKey(kind), '1') } catch { /* storage blocked */ }
+    setDismissedCards(prev => [...prev, kind])
+  }
+  const cardDismissed = (kind: string) => {
+    if (dismissedCards.includes(kind)) return true
+    try { return window.localStorage.getItem(cardKey(kind)) === '1' } catch { return false }
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(localClock()), 30_000)
@@ -171,6 +192,7 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
   useEffect(() => {
     if (!derived) return
     if (derived.empty) request('add-goal')
+    else request('reminders')
     if (derived.morning.length) request('morning-card')
     if (derived.quits.length) request('quit-card')
     if (derived.courage.length) request('courage-card')
@@ -275,6 +297,13 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
   const { mode } = derived
   const modeDaysLeft = mode.until ? E.daysBetween(date, mode.until) + 1 : 0
   const isBusy = (id: string) => busyIds.includes(id)
+  const morningSlot = reminders?.settings.morning ?? { enabled: true, time: '07:30' }
+  const eveningSlot = reminders?.settings.evening ?? { enabled: true, time: '21:30' }
+  const routinesToday = derived.routines.filter(r => r.status.state !== 'off')
+  const tickable = routinesToday.filter(r => r.routine.checkType !== 'next_morning')
+  const ticked = tickable.filter(r => r.status.state === 'done').length
+  const showMorningCard = !derived.empty && morningSlot.enabled && time >= E.MORNING_STARTS_AT && time < '12:00' && !cardDismissed('morning')
+  const showEveningCard = !derived.empty && eveningSlot.enabled && time >= eveningSlot.time && !cardDismissed('evening')
 
   return (
     <div className="tab-content today-hub" data-tour="today-hub">
@@ -289,6 +318,11 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
           </p>
         </div>
         <div className="today-head__actions">
+          <button type="button" className="today-mode-pill" data-bubble="today-reminders" onClick={() => setRemindersOpen(true)}>
+            🔔 {reminders && reminders.devices.length > 0
+              ? [reminders.settings.morning, reminders.settings.evening].filter(s => s.enabled).map(s => E.fmtTime(s.time)).join(' · ') || 'Reminders off'
+              : 'Reminders'}
+          </button>
           <button type="button" className={`today-mode-pill ${mode.kind !== 'normal' ? 'is-active' : ''}`} data-bubble="today-mode" onClick={() => setModeOpen(true)}>
             {mode.emoji} {mode.kind === 'normal' ? 'Normal day' : `${mode.label} · ${modeDaysLeft} day${modeDaysLeft === 1 ? '' : 's'} left`}
           </button>
@@ -306,6 +340,49 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
           </div>
           <button type="button" className="rv-link" onClick={() => setModeOpen(true)}>Change</button>
         </div>
+      )}
+
+      {showMorningCard && (
+        <section className="today-card today-daycard today-daycard--morning" aria-label="Start your day">
+          <span className="today-daycard__icon" aria-hidden="true">☀️</span>
+          <div className="rv-grow">
+            <b>Good morning! Here's your day</b>
+            <p>
+              {routinesToday.length} routine{routinesToday.length === 1 ? '' : 's'} today
+              {derived.growth.length ? ` · ${derived.growth.length} goal${derived.growth.length === 1 ? '' : 's'} to grow` : ''}
+              {derived.morning.length ? " · start with last night's check-in" : ''}. Pick one thing to stretch on today.
+            </p>
+          </div>
+          <button type="button" className="rv-btn rv-btn--small" onClick={() => dismissCard('morning')}>Let's go</button>
+        </section>
+      )}
+
+      {showEveningCard && (
+        <section className="today-card today-daycard today-daycard--evening" aria-label="Wrap up your day">
+          <span className="today-daycard__icon" aria-hidden="true">🌙</span>
+          <div className="rv-grow">
+            <b>Time to wrap up your day</b>
+            <p>
+              {tickable.length ? `${ticked}/${tickable.length} routines done · ` : ''}
+              {derived.summary.xp ? `+${derived.summary.xp} XP so far. ` : ''}
+              Anything else you did today? Tell the coach before you sleep.
+            </p>
+          </div>
+          <div className="today-daycard__actions">
+            <button
+              type="button"
+              className="rv-btn rv-btn--small rv-btn--primary"
+              onClick={() => {
+                dismissCard('evening')
+                coachInputRef.current?.focus()
+                coachInputRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+              }}
+            >
+              Tell the coach
+            </button>
+            <button type="button" className="rv-btn rv-btn--small" onClick={() => dismissCard('evening')}>Done for today</button>
+          </div>
+        </section>
       )}
 
       {derived.morning.length > 0 && (
@@ -523,6 +600,7 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
       >
         <span aria-hidden="true">🧠</span>
         <input
+          ref={coachInputRef}
           value={coachText}
           maxLength={1500}
           disabled={coachBusy}
@@ -542,6 +620,12 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady }: TodayHubProps
         </div>
       )}
 
+      <RemindersSheet
+        isOpen={remindersOpen}
+        sessionId={sessionId}
+        onClose={() => setRemindersOpen(false)}
+        onChanged={setReminders}
+      />
       <RoutineSheet
         isOpen={!!routineSheet}
         routine={routineSheet?.routine}

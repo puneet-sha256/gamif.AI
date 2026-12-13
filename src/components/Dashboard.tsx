@@ -2,7 +2,7 @@ import './Dashboard.css'
 import { useAuth } from '../contexts/AuthContext'
 import { useAlert } from '../contexts/AlertContext'
 import { useConfirm } from '../contexts/ConfirmContext'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import StatCard from './StatCard'
 import TaskItem from './TaskItem'
 import ShopItem from './ShopItem'
@@ -167,27 +167,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Generate tasks if user has goals but no tasks yet
+  // Generate tasks once the user has goals and a calibrated catalog but no tasks yet.
+  // Attempted once per user per visit: the server rejects generation before calibration, and
+  // retrying on every user refresh would loop.
+  const taskGenerationAttempted = useRef<string | null>(null)
   useEffect(() => {
     const generateInitialTasks = async () => {
-      if (user && user.goalsData && user.profileData && !hasGeneratedTasks(user.generatedTasks)) {
-        setIsLoadingTasks(true)
-        const sessionId = userDatabase.getSessionId()
-        if (sessionId) {
-          try {
-            await aiService.generateTasks(sessionId, user.goalsData, user.profileData)
-            // User will be refreshed automatically by the AI service
-            await refreshUserTasks()
-          } catch (error) {
-            console.error('❌ Dashboard: Error generating tasks:', error)
-          } finally {
-            setIsLoadingTasks(false)
-          }
+      if (!user?.id || !user.goalsData || !user.profileData || !user.catalog) return
+      if (hasGeneratedTasks(user.generatedTasks) || taskGenerationAttempted.current === user.id) return
+      taskGenerationAttempted.current = user.id
+      setIsLoadingTasks(true)
+      const sessionId = userDatabase.getSessionId()
+      if (sessionId) {
+        try {
+          const result = await aiService.generateTasks(sessionId, user.goalsData, user.profileData)
+          if (result.success) await refreshUserTasks()
+        } catch (error) {
+          console.error('❌ Dashboard: Error generating tasks:', error)
         }
       }
+      setIsLoadingTasks(false)
     }
     generateInitialTasks()
-  }, [user?.id, user?.goalsData, user?.profileData, refreshUserTasks])
+  }, [user?.id, user?.catalog, user?.goalsData, user?.profileData, user?.generatedTasks, refreshUserTasks])
 
   // Handle task edit - opens modal with task data
   const handleEditTask = (taskId: string, category: 'Strength' | 'Intelligence' | 'Charisma') => {
@@ -1692,9 +1694,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         taskHistory={getTaskHistoryForDate(selectedDate)}
       />
 
-      {/* First-time onboarding tour */}
+      {/* First-time onboarding tour, after the rewards calibration so it highlights the real dashboard */}
       <OnboardingTour
-        isOpen={showTour}
+        isOpen={showTour && !showIntake}
         steps={tourStepsFor(REVAMP_ENABLED)}
         activeTab={activeTab}
         onTabChange={setActiveTab}

@@ -90,6 +90,11 @@ export const BUBBLES = {
     title: 'Claim when you are ready',
     body: 'Your rewards wait here until you claim them. Claiming adds XP to your level and applies your streak bonus to shards.',
   },
+  reminders: {
+    target: at('today-reminders'),
+    title: 'Start and end your day here',
+    body: 'Turn on a **morning kickoff** and an **evening wrap-up** notification, so you plan the day and record everything before bed.',
+  },
 } satisfies Record<string, BubbleDef>
 
 export type BubbleId = keyof typeof BUBBLES

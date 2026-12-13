@@ -112,8 +112,8 @@ Authentication -> Profile setup -> Goals setup -> Dashboard
    - Shop: users create wishlist rewards and buy them with shards.
    - Inventory: purchased key, regular, and consumable items; consumables can
      be used and removed.
-   - First dashboard visit launches a 13-step tour stored per user in
-     `localStorage`.
+   - Once rewards calibration is complete, the first dashboard visit launches
+     the onboarding tour (completion is stored per user in `localStorage`).
 
 ## Architecture
 
@@ -144,6 +144,8 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 - Design feedback: `POST /api/design-feedback`, `GET /api/design-feedback`
 - Today (revamp): `/api/revamp/*` (state, routines, goals, check-ins, logs,
   modes, score feedback, undo, coach and goal suggestions)
+- Reminders: `/api/reminders/*` (settings, device subscribe/unsubscribe, test,
+  and the message the service worker shows)
 
 ## Today (reward engine revamp, opt-in)
 
@@ -181,6 +183,18 @@ restart Vite.
   one-time contextual tips. Seen tips are stored per user in `localStorage`
   (`gamifai_bubbles_v1_<userId>`); "Show Today tips again" in the account menu
   resets them.
+- **Reminders** (`src/server/routes/reminderRoutes.ts`, `src/server/services/webPush.ts`,
+  `public/sw.js`): a morning kickoff and an evening wrap-up as Web Push
+  notifications, set from the 🔔 button on Today. Pushes carry no payload, so
+  VAPID signing with Node's `crypto` is enough (no `web-push` package); the
+  service worker fetches personalised text from `/api/reminders/message`. A
+  30-second scheduler sends each reminder once per local day, within an hour of
+  the chosen time. Settings and device subscriptions live in
+  `data/reminders.json`, and the VAPID key pair in `data/vapid.json` (or the
+  `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_JWK` environment variables). Today also
+  shows morning and evening cards, which work without notifications.
+  Subscriptions belong to the site's origin, so a new tunnel URL means turning
+  notifications on again.
 - In test builds (`import.meta.env.DEV`), a control under Today previews other
   times of day; actions use the previewed time.
 ## Design prototypes and feedback
@@ -208,7 +222,8 @@ restart Vite.
 - The existing Playwright coverage focuses on the first-time onboarding tour
   for desktop and mobile Chromium.
 - Never commit `.env`, generated `data/users.json`, `data/sessions.json`,
-  `data/design-feedback.json`, `node_modules`, or Playwright output.
+  `data/design-feedback.json`, `data/reminders.json`, `data/vapid.json`,
+  `node_modules`, or Playwright output.
 
 ## Local audit note
 

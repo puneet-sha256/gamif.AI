@@ -32,6 +32,8 @@ build/
 data/users.json
 data/sessions.json
 data/design-feedback.json
+data/reminders.json
+data/vapid.json
 data/backup/
 
 # Keep data directory structure but not the actual data

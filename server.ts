@@ -18,6 +18,10 @@ import { healthCheck } from './src/server/routes/healthRoutes'
 import { submitFeedback } from './src/server/routes/feedbackRoutes'
 import { submitDesignFeedback, listDesignFeedback } from './src/server/routes/designFeedbackRoutes'
 import {
+  getReminders, saveReminderSettings, subscribeReminders, unsubscribeReminders,
+  sendTestReminder, getReminderMessage, startReminderScheduler
+} from './src/server/routes/reminderRoutes'
+import {
   getRevampState, saveRoutine, deleteRoutine, checkInRoutine, saveGoal, deleteGoal,
   logGrowthActivity, logNewActivity, logQuit, logCourage, logRest, setMode,
   scoreVerdict, undoEvent, coachMessage, suggestGoal
@@ -221,6 +225,14 @@ app.post('/api/revamp/undo', undoEvent)
 app.post('/api/revamp/coach', coachMessage)
 app.post('/api/revamp/suggest-goal', suggestGoal)
 
+// Start- and end-of-day reminders (Web Push)
+app.get('/api/reminders/message', getReminderMessage)
+app.get('/api/reminders/:sessionId', getReminders)
+app.post('/api/reminders/settings', saveReminderSettings)
+app.post('/api/reminders/subscribe', subscribeReminders)
+app.post('/api/reminders/unsubscribe', unsubscribeReminders)
+app.post('/api/reminders/test', sendTestReminder)
+
 // -----------------------------
 //  Serve built frontend (Vite dist)
 // -----------------------------
@@ -238,6 +250,7 @@ app.get(/^\/(?!api($|\/)).*/, (_req, res) => {
 // -----------------------------
 async function startServer() {
   await initializeData()
+  startReminderScheduler()
 
   app.listen(PORT, () => {
     logger.custom('🚀', `Solo Leveling API Server running on http://localhost:${PORT}`)

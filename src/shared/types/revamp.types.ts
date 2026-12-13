@@ -256,3 +256,32 @@ export interface CoachResponse {
   proposals: CoachProposal[]
   usedAI: boolean
 }
+
+// ─── Reminders (start and end of day notifications) ───────────────────────
+
+export interface ReminderSlot {
+  enabled: boolean
+  /** Local time, 'HH:MM' */
+  time: string
+}
+
+export interface ReminderSettings {
+  morning: ReminderSlot
+  evening: ReminderSlot
+  /** IANA time zone, e.g. 'Asia/Kolkata' */
+  timezone: string
+}
+
+export interface ReminderDevice {
+  /** Short hash of the push endpoint */
+  id: string
+  createdAt: string
+  label: string
+  lastSentAt?: string
+}
+
+export interface RemindersState {
+  publicKey: string
+  settings: ReminderSettings
+  devices: ReminderDevice[]
+}

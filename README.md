@@ -330,6 +330,7 @@ await userService.claimRewards({
    | `COSMOS_DATABASE` | Azure Cosmos DB database name | `gamifai-db` |
    | `STORAGE_MODE` | Data backend: `file`, `cosmos`, or `migration` | `file` |
    | `VITE_ENABLE_REVAMP` | Shows the opt-in **Today** revamp (routines, growth/quit/courage goals, coach, teaching bubbles, feedback button). Put it in the gitignored `.env.development.local` for local testing. | `true` |
+   | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_JWK` | Optional Web Push keys for Today reminders; generated into `data/vapid.json` when not set | `BC9x...` / `{"kty":"EC",...}` |
 
    #### **Important Security Notes**
 
