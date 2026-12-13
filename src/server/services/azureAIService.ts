@@ -5,6 +5,10 @@ import { AI_CONFIGS, AIPromptType, AZURE_OPENAI_CONFIG } from '../config/aiConfi
 import type { AIPromptConfig } from '../config/aiConfigs';
 import { logger } from '../../utils/logger';
 
+// Hidden reasoning tokens count against max_completion_tokens on reasoning models; this
+// headroom keeps them from crowding out the visible answer. Only used tokens are billed.
+const REASONING_TOKEN_HEADROOM = 8192;
+
 export interface TaskGenerationResult {
   success: boolean;
   data?: {
@@ -18,9 +22,9 @@ export interface TaskGenerationResult {
 export interface CompletionOptions {
   /** Override the system message from the prompt file */
   systemMessageOverride?: string;
-  /** Override the temperature from config */
+  /** Override the temperature from config (ignored by reasoning models) */
   temperature?: number;
-  /** Override the max tokens from config */
+  /** Override the max visible output tokens from config */
   maxTokens?: number;
 }
 
@@ -69,17 +73,18 @@ class AzureAIService {
       throw new Error(`No configuration found for prompt type: ${promptType}`);
     }
 
-    const clientKey = `${config.deployment}-${config.apiVersion}`;
+    const { deployment, apiVersion } = config.model;
+    const clientKey = `${deployment}-${apiVersion}`;
     
     if (!this.clients.has(clientKey)) {
       const client = new AzureOpenAI({ 
         endpoint: AZURE_OPENAI_CONFIG.endpoint, 
         apiKey: this.apiKey, 
-        deployment: config.deployment, 
-        apiVersion: config.apiVersion 
+        deployment,
+        apiVersion
       });
       this.clients.set(clientKey, client);
-      logger.custom('🔧', `Created new Azure OpenAI client for ${promptType} (deployment: ${config.deployment})`);
+      logger.custom('🔧', `Created new Azure OpenAI client for ${promptType} (deployment: ${deployment})`);
     }
     
     return this.clients.get(clientKey)!;
@@ -116,21 +121,28 @@ class AzureAIService {
       const client = this.getClient(promptType);
 
       logger.custom('🤖', `Starting Azure OpenAI completion for: ${promptType}`);
-      logger.custom('📋', `Deployment: ${config.deployment}, Model: ${config.modelName}`);
+      logger.custom('📋', `Deployment: ${config.model.deployment}, Model: ${config.model.modelName}`);
 
       // Load the prompt file
       const systemMessage = options?.systemMessageOverride || promptManager.loadPrompt(config.promptFile);
 
       // Build the completion request
+      const maxOutputTokens = options?.maxTokens ?? config.maxTokens ?? 4096;
       const completionRequest: any = {
         messages: [
           { role: "system", content: systemMessage },
           { role: "user", content: userMessage }
         ],
-        max_tokens: options?.maxTokens ?? config.maxTokens ?? 4096,
-        temperature: options?.temperature ?? config.temperature ?? 1,
-        top_p: 1,
-        model: config.modelName
+        model: config.model.modelName
+      }
+
+      if (config.model.reasoning) {
+        completionRequest.max_completion_tokens = maxOutputTokens + REASONING_TOKEN_HEADROOM
+        if (config.reasoningEffort) completionRequest.reasoning_effort = config.reasoningEffort
+      } else {
+        completionRequest.max_completion_tokens = maxOutputTokens
+        completionRequest.temperature = options?.temperature ?? config.temperature ?? 1
+        completionRequest.top_p = 1
       }
 
       // Enable JSON mode if specified in config
@@ -143,9 +155,10 @@ class AzureAIService {
       const response = await client.chat.completions.create(completionRequest);
 
       if (!response?.choices?.[0]?.message?.content) {
+        const finishReason = response?.choices?.[0]?.finish_reason;
         return {
           success: false,
-          error: 'No response received from Azure OpenAI',
+          error: `No response received from Azure OpenAI${finishReason ? ` (finish reason: ${finishReason})` : ''}`,
           processingTimeMs: Date.now() - startTime
         };
       }

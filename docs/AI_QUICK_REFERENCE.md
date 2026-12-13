@@ -19,9 +19,9 @@ export const AIPromptType = {
 export const AI_CONFIGS = {
   [AIPromptType.MY_FEATURE]: {  // Add config here
     promptFile: 'my-feature.prompt.md',
-    modelName: 'gpt-4o-mini',
-    temperature: 1,
-    maxTokens: 4096
+    model: AI_DEPLOYMENTS.fast,  // or AI_DEPLOYMENTS.brain
+    maxTokens: 4096,
+    reasoningEffort: 'low'
   },
 };
 ```
@@ -35,8 +35,9 @@ const result = await azureAIService.generateCompletion(
 ```
 
 ## Model Selection
-- `gpt-4o-mini` → Fast, cheap, structured output
-- `gpt-4o` → Reasoning, creativity
+- `AI_DEPLOYMENTS.fast` (`gamif-fast`, gpt-6-luna) → Fast, cheap, structured output
+- `AI_DEPLOYMENTS.brain` (`gamif-brain`, gpt-6-sol) → Judgment and reasoning
+- Both are reasoning models: `temperature` is ignored; tune `reasoningEffort` instead
 
 ## Override Options
 ```typescript
@@ -44,7 +45,6 @@ await azureAIService.generateCompletion(
   AIPromptType.MY_FEATURE,
   userMessage,
   {
-    temperature: 0.5,
     maxTokens: 2048,
     systemMessageOverride: "Custom prompt..."
   }
