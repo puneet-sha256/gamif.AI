@@ -596,6 +596,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         // Use apiClient to clear unclaimed rewards
         try {
           const clearResponse = await apiClient.put(`/user/${user.id}`, { 
+            sessionId,
             unclaimedRewards: null 
           })
           
@@ -651,6 +652,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             .toFixed(2))
           try {
             await apiClient.put(`/user/${user.id}`, {
+              sessionId,
               unclaimedRewards: remaining.length === 0 ? null : {
                 activities: remaining,
                 totalXP: sum(),
@@ -768,6 +770,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
         try {
           const updateResponse = await apiClient.put(`/user/${user.id}`, { 
+            sessionId,
             unclaimedRewards: updatedRewards 
           })
           

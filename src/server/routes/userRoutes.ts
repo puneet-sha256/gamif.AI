@@ -26,8 +26,9 @@ import {
   ErrorMessages,
   SuccessMessages
 } from '../utils/responseHelpers'
-import type { UserStats, CatalogVote } from '../../shared/types'
+import type { User, UserStats, CatalogVote } from '../../shared/types'
 import { logger } from '../../utils/logger'
+import { pendingSubset, summarizeUnclaimed } from '../utils/unclaimedRewards'
 import { calculateActualLevel } from '../../utils/levelCalculation'
 import {
   calculateStreaksFromHistory,
@@ -71,13 +72,84 @@ export async function getCurrentUser(req: Request, res: Response) {
   }
 }
 
-// Update user
+// Fields a signed-in user may change directly. Everything else (credentials, stats, shop,
+// history, catalog, community, Today data) only changes through the server's own routes.
+const CLIENT_EDITABLE_FIELDS = ['profileData', 'goalsData', 'unclaimedRewards'] as const
+const MAX_NAME_LENGTH = 100
+const MAX_GOALS_LENGTH = 10_000
+
+type EditableUpdates = Partial<Pick<User, typeof CLIENT_EDITABLE_FIELDS[number]>>
+
+class UpdateError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+function readEditableUpdates(user: User, body: Record<string, unknown>): EditableUpdates {
+  const blocked = Object.keys(body).filter(key => !(CLIENT_EDITABLE_FIELDS as readonly string[]).includes(key))
+  if (blocked.length) throw new UpdateError(400, `These fields can't be changed here: ${blocked.join(', ')}`)
+  const changes: EditableUpdates = {}
+
+  if ('profileData' in body) {
+    const profile = body.profileData as Record<string, unknown> | null
+    const name = typeof profile?.name === 'string' ? profile.name.trim() : ''
+    const dateOfBirth = typeof profile?.dateOfBirth === 'string' ? profile.dateOfBirth.trim() : ''
+    if (!name || name.length > MAX_NAME_LENGTH) throw new UpdateError(400, `A name of up to ${MAX_NAME_LENGTH} characters is required`)
+    if (!dateOfBirth || dateOfBirth.length > 40 || Number.isNaN(Date.parse(dateOfBirth))) {
+      throw new UpdateError(400, 'A valid date of birth is required')
+    }
+    changes.profileData = { name, dateOfBirth }
+  }
+
+  if ('goalsData' in body) {
+    const goals = body.goalsData as Record<string, unknown> | null
+    const longTermGoals = typeof goals?.longTermGoals === 'string' ? goals.longTermGoals : ''
+    if (!longTermGoals.trim() || longTermGoals.length > MAX_GOALS_LENGTH) {
+      throw new UpdateError(400, `Goals are required (up to ${MAX_GOALS_LENGTH} characters)`)
+    }
+    changes.goalsData = { longTermGoals }
+  }
+
+  if ('unclaimedRewards' in body) {
+    const submitted = body.unclaimedRewards as { activities?: unknown } | null
+    if (submitted === null) {
+      changes.unclaimedRewards = undefined
+    } else {
+      const kept = pendingSubset(user.unclaimedRewards?.activities ?? [], submitted?.activities)
+      if (!kept) throw new UpdateError(409, 'Your rewards changed in the meantime. Refresh and try again.')
+      changes.unclaimedRewards = summarizeUnclaimed(kept, new Date().toISOString()) ?? undefined
+    }
+  }
+
+  return changes
+}
+
+// Update the signed-in user's own profile, goals or pending rewards
 export async function updateUserData(req: Request, res: Response) {
   try {
     const { userId } = req.params
-    const updates = req.body
+    const { sessionId, ...body } = (req.body ?? {}) as Record<string, unknown>
 
-    const updatedUser = await updateUser(userId, updates)
+    const session = typeof sessionId === 'string' && sessionId.trim() ? await findSessionById(sessionId.trim()) : null
+    if (!session) {
+      return res.status(401).json(createErrorResponse(ErrorMessages.INVALID_SESSION))
+    }
+    if (session.userId !== userId) {
+      logger.warn(`Blocked update of user ${userId} from a session of user ${session.userId}`)
+      return res.status(403).json(createErrorResponse('You can only update your own account'))
+    }
+
+    const user = await findUserById(userId)
+    if (!user) {
+      return res.status(404).json(createErrorResponse(ErrorMessages.USER_NOT_FOUND))
+    }
+
+    const changes = readEditableUpdates(user, body)
+    await updateSessionLastAccess(session.sessionId)
+    const updatedUser = await updateUser(userId, changes)
     if (!updatedUser) {
       return res.status(404).json(createErrorResponse(ErrorMessages.USER_NOT_FOUND))
     }
@@ -89,6 +161,9 @@ export async function updateUserData(req: Request, res: Response) {
     ))
 
   } catch (error) {
+    if (error instanceof UpdateError) {
+      return res.status(error.status).json(createErrorResponse(error.message))
+    }
     logger.error('Update user error:', error)
     res.status(500).json(createErrorResponse(ErrorMessages.INTERNAL_ERROR))
   }

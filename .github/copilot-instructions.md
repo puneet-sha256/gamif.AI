@@ -134,7 +134,12 @@ multipliers. Preserve these central utilities rather than duplicating formulas.
 ## Main API groups
 
 - Auth: `/api/register`, `/api/login`, `/api/logout`, `/api/auth/*`
-- User/session: `/api/user/session/:sessionId`, `/api/user/:userId`
+- User/session: `/api/user/session/:sessionId`, `/api/user/:userId`. The `PUT`
+  requires the user's own `sessionId` in the body (401 without one, 403 for
+  another account) and only accepts `profileData`, `goalsData` and
+  `unclaimedRewards`; rewards can only be removed (after claiming), never added
+  or edited, and the server recomputes their totals. Every other field changes
+  only through its own server route (`tests/e2e/userUpdateSecurity.spec.ts`).
 - Tasks: `/api/user/tasks/*`
 - Shop/inventory: `/api/user/shop/*`, `/api/user/inventory/use`
 - Game stats: `/api/user/experience`, `/api/user/shards`
