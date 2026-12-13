@@ -34,8 +34,8 @@ const num = (value: unknown, min: number, max: number): number | null => {
   return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? n : null
 }
 
-const attr = (value: unknown, fallback: Attribute): Attribute =>
-  E.ATTRIBUTES.includes(value as Attribute) ? (value as Attribute) : fallback
+const attr = (value: unknown, fallback: Attribute, allowDiscipline = true): Attribute =>
+  E.ATTRIBUTES.includes(value as Attribute) && (allowDiscipline || value !== 'Discipline') ? (value as Attribute) : fallback
 
 const oneEmoji = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.trim() && [...value.trim()].length <= 4 ? value.trim() : fallback
@@ -65,7 +65,11 @@ function sanitizeSuggestion(raw: Raw): GoalSuggestion | null {
     kind,
     title,
     emoji: oneEmoji(raw.emoji, kind === 'grow' ? '🌱' : kind === 'routine' ? '🔁' : kind === 'quit' ? '🚫' : '🦁'),
-    attribute: attr(raw.attribute, kind === 'courage' ? 'Charisma' : 'Strength'),
+    attribute: attr(
+      raw.attribute,
+      kind === 'courage' ? 'Charisma' : kind === 'quit' ? 'Discipline' : 'Strength',
+      kind === 'routine' || kind === 'quit'
+    ),
     reason: str(raw.reason, 200),
   } as GoalSuggestion
 
@@ -204,7 +208,7 @@ function sanitizeCoachPart(revamp: RevampData, raw: Raw): CoachProposal | null {
       ? activity.options.map(o => num(o, 0.1, 100_000)).filter((o): o is number => o !== null)
       : []
     return {
-      ...base, kind: 'new_growth', title: name, emoji: oneEmoji(activity.emoji, '🌱'), attribute: attr(activity.attribute, 'Strength'),
+      ...base, kind: 'new_growth', title: name, emoji: oneEmoji(activity.emoji, '🌱'), attribute: attr(activity.attribute, 'Strength', false),
       amount, unit: str(activity.unit, 20), unitKind, question: str(activity.question, 120), options,
     }
   }

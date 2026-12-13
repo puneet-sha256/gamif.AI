@@ -37,7 +37,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
     const icons: { [key: string]: string } = {
       'Strength': '💪',
       'Intelligence': '🧠',
-      'Charisma': '✨'
+      'Charisma': '✨',
+      'Discipline': '🎯'
     }
     return icons[category] || '📌'
   }
@@ -46,7 +47,8 @@ const TaskHistoryModal: React.FC<TaskHistoryModalProps> = ({
     const colors: { [key: string]: string } = {
       'Strength': 'strength',
       'Intelligence': 'intelligence',
-      'Charisma': 'charisma'
+      'Charisma': 'charisma',
+      'Discipline': 'discipline'
     }
     return colors[category] || 'default'
   }

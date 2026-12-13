@@ -29,8 +29,12 @@ A JSON object:
 
 - `title`: the goal in short, natural words (max 60 characters), in the user's language.
 - `emoji`: one fitting emoji.
-- `attribute`: `Strength` (body, health, sleep), `Intelligence` (mind, skills, learning, focus,
-  screen time) or `Charisma` (people, confidence, relationships, communication).
+- `attribute`: `Strength` (body, fitness, health, hours of sleep), `Intelligence` (mind, skills,
+  learning, studying, journaling), `Charisma` (people, confidence, relationships, communication) or
+  `Discipline` (keeping commitments to yourself: wake-up and bed times, phone and screen-time limits,
+  meditation, planning the day). Every `quit` goal uses `Discipline` unless the user clearly says
+  otherwise. Only `routine` and `quit` may use `Discipline`; `grow` and `courage` reward more effort,
+  so they use Strength, Intelligence or Charisma.
 - `reason`: one short sentence explaining why this kind fits.
 - For `grow`, fill `grow`: `activity` (what gets logged, e.g. "Push-ups"), `unit`, `unit_kind`
   (`time`, `count` or `distance`), `usualQuestion` (asks how much is usual for them today, not a

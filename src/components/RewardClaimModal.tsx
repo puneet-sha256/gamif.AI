@@ -52,7 +52,8 @@ const RewardClaimModal: React.FC<RewardClaimModalProps> = ({
     const icons: { [key: string]: string } = {
       'Strength': '💪',
       'Intelligence': '🧠',
-      'Charisma': '✨'
+      'Charisma': '✨',
+      'Discipline': '🎯'
     }
     return icons[category] || '📌'
   }
@@ -61,7 +62,8 @@ const RewardClaimModal: React.FC<RewardClaimModalProps> = ({
     const colors: { [key: string]: string } = {
       'Strength': 'strength',
       'Intelligence': 'intelligence',
-      'Charisma': 'charisma'
+      'Charisma': 'charisma',
+      'Discipline': 'discipline'
     }
     return colors[category] || 'default'
   }
@@ -286,6 +288,12 @@ const RewardClaimModal: React.FC<RewardClaimModalProps> = ({
                         <div className="breakdown-item charisma">
                           <span>✨ Charisma:</span>
                           <span>+{unclaimedRewards.categoryBreakdown.Charisma.xp} XP</span>
+                        </div>
+                      )}
+                      {(unclaimedRewards.categoryBreakdown.Discipline?.xp ?? 0) > 0 && (
+                        <div className="breakdown-item discipline">
+                          <span>🎯 Discipline:</span>
+                          <span>+{unclaimedRewards.categoryBreakdown.Discipline?.xp} XP</span>
                         </div>
                       )}
                     </div>

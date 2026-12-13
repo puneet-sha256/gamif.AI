@@ -48,6 +48,7 @@ function experienceFor(user: User): number {
   return Math.max(0, user.stats.strength || 0)
     + Math.max(0, user.stats.intelligence || 0)
     + Math.max(0, user.stats.charisma || 0)
+    + Math.max(0, user.stats.discipline || 0)
 }
 
 function publicSnapshot(user: User): CommunityUserSnapshot {
@@ -79,6 +80,7 @@ function publicSnapshot(user: User): CommunityUserSnapshot {
       strength: user.stats?.strength || 0,
       intelligence: user.stats?.intelligence || 0,
       charisma: user.stats?.charisma || 0,
+      ...(user.stats?.discipline ? { discipline: user.stats.discipline } : {}),
     },
     activeDays: (user.activityHistory?.dailyActivities || [])
       .filter(activity => activity.total > 0).length,

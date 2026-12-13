@@ -104,11 +104,12 @@ export async function updateExperience(req: Request, res: Response) {
       ))
     }
 
-    const { sessionId, strengthDelta, intelligenceDelta, charismaDelta, activityDate } = req.body
+    const { sessionId, strengthDelta, intelligenceDelta, charismaDelta, disciplineDelta, activityDate } = req.body
 
     const strengthChange = strengthDelta || 0
     const intelligenceChange = intelligenceDelta || 0
     const charismaChange = charismaDelta || 0
+    const disciplineChange = disciplineDelta || 0
 
     // Use provided activityDate or default to today
     const activityDateToUse = activityDate || new Date().toISOString().split('T')[0]
@@ -149,14 +150,18 @@ export async function updateExperience(req: Request, res: Response) {
     const newStrength = Math.max(0, (user.stats.strength || 0) + strengthChange)
     const newIntelligence = Math.max(0, (user.stats.intelligence || 0) + intelligenceChange)
     const newCharisma = Math.max(0, (user.stats.charisma || 0) + charismaChange)
+    const newDiscipline = Math.max(0, (user.stats.discipline || 0) + disciplineChange)
 
     // Update stats
     user.stats.strength = newStrength
     user.stats.intelligence = newIntelligence
     user.stats.charisma = newCharisma
+    if (newDiscipline > 0 || user.stats.discipline !== undefined) {
+      user.stats.discipline = newDiscipline
+    }
     
     // Total experience is sum of all attributes
-    user.stats.experience = newStrength + newIntelligence + newCharisma
+    user.stats.experience = newStrength + newIntelligence + newCharisma + newDiscipline
 
     // Calculate new level after XP change
     const newLevel = calculateActualLevel(user.stats.experience)
@@ -176,31 +181,37 @@ export async function updateExperience(req: Request, res: Response) {
     )
 
     // Helper function to calculate total XP from category changes
-    const calculateTotal = (str: number, int: number, cha: number) => 
-      Math.max(0, str) + Math.max(0, int) + Math.max(0, cha)
+    const calculateTotal = (str: number, int: number, cha: number, dis = 0) => 
+      Math.max(0, str) + Math.max(0, int) + Math.max(0, cha) + Math.max(0, dis)
 
     if (targetActivity) {
       // Update existing activity
       targetActivity.strength += Math.max(0, strengthChange)
       targetActivity.intelligence += Math.max(0, intelligenceChange)
       targetActivity.charisma += Math.max(0, charismaChange)
+      if (disciplineChange > 0 || targetActivity.discipline !== undefined) {
+        targetActivity.discipline = (targetActivity.discipline || 0) + Math.max(0, disciplineChange)
+      }
       targetActivity.total = calculateTotal(
         targetActivity.strength,
         targetActivity.intelligence,
-        targetActivity.charisma
+        targetActivity.charisma,
+        targetActivity.discipline
       )
     } else {
       // Create new activity for the specified date
       const newStrengthXP = Math.max(0, strengthChange)
       const newIntelligenceXP = Math.max(0, intelligenceChange)
       const newCharismaXP = Math.max(0, charismaChange)
+      const newDisciplineXP = Math.max(0, disciplineChange)
       
       user.activityHistory.dailyActivities.push({
         date: activityDateToUse,
         strength: newStrengthXP,
         intelligence: newIntelligenceXP,
         charisma: newCharismaXP,
-        total: calculateTotal(newStrengthXP, newIntelligenceXP, newCharismaXP)
+        ...(newDisciplineXP > 0 ? { discipline: newDisciplineXP } : {}),
+        total: calculateTotal(newStrengthXP, newIntelligenceXP, newCharismaXP, newDisciplineXP)
       })
     }
 
@@ -236,16 +247,19 @@ export async function updateExperience(req: Request, res: Response) {
         strengthChange,
         intelligenceChange,
         charismaChange,
-        totalExperienceChange: strengthChange + intelligenceChange + charismaChange,
+        disciplineChange,
+        totalExperienceChange: strengthChange + intelligenceChange + charismaChange + disciplineChange,
         streaks: {
           strength: currentStreaks.strengthStreak,
           intelligence: currentStreaks.intelligenceStreak,
-          charisma: currentStreaks.charismaStreak
+          charisma: currentStreaks.charismaStreak,
+          discipline: currentStreaks.disciplineStreak
         },
         multipliers: {
           strength: multipliers.strengthMultiplier,
           intelligence: multipliers.intelligenceMultiplier,
-          charisma: multipliers.charismaMultiplier
+          charisma: multipliers.charismaMultiplier,
+          discipline: multipliers.disciplineMultiplier
         }
       },
       {

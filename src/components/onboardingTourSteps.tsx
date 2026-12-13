@@ -245,6 +245,30 @@ export function tourStepsFor(revampEnabled: boolean, unlocked: { journey: boolea
         ),
       }]
     }
+    if (step.key === 'ring-chart') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Your XP splits across <strong>Strength</strong> (body), <strong>Intelligence</strong>{' '}
+            (mind and skills), <strong>Charisma</strong> (people) and <strong>Discipline</strong>{' '}
+            (keeping your word to yourself). Each routine and goal on Today picks one.
+          </>
+        ),
+      }]
+    }
+    if (step.key === 'streak-multipliers') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Streak = consecutive days with any activity. Hit 10+ XP in an attribute daily (5+ for
+            Discipline) to grow its multiplier, and your shard rewards scale with it. Miss a day
+            and the streak softly decays instead of resetting.
+          </>
+        ),
+      }]
+    }
     if (step.key !== 'tab-nav') return [step]
     return [
       {

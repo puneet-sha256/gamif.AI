@@ -46,7 +46,8 @@ export function validateExperienceUpdateRequest(body: any): body is ExperienceUp
     isValidString(body.sessionId) &&
     (body.strengthDelta === undefined || isValidNumber(body.strengthDelta)) &&
     (body.intelligenceDelta === undefined || isValidNumber(body.intelligenceDelta)) &&
-    (body.charismaDelta === undefined || isValidNumber(body.charismaDelta))
+    (body.charismaDelta === undefined || isValidNumber(body.charismaDelta)) &&
+    (body.disciplineDelta === undefined || isValidNumber(body.disciplineDelta))
   );
 }
 

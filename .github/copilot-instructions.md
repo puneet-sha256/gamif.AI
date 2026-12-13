@@ -165,6 +165,17 @@ restart Vite.
   `Dashboard.tsx`). The tour skips locked tabs and names the levels, the mobile
   tab bar sizes itself to the visible tabs (`nav-tabs--counted`), and a one-time
   "unlocked" teaching bubble points at each tab when it appears.
+- **Discipline attribute:** a fourth attribute (`Discipline`) for keeping
+  commitments to yourself (wake-up and bed times, phone limits, meditation,
+  planning, all quit goals). Only routines and quit goals can use it; growth and
+  courage goals reward more effort, so the API rejects Discipline for them. It
+  pays a fixed amount per item per day with no daily cap, so it grows through
+  consistency. Stored as optional `stats.discipline`,
+  `dailyActivities[].discipline` and `streakCache.disciplineStreak` (missing
+  means 0); total XP and level include it. Its shard multiplier counts a day at
+  5+ XP (`DISCIPLINE_STREAK_MIN_XP`) instead of 10. Profile, the claim modal,
+  heatmap and history show it with the revamp on, or once a user has
+  Discipline XP. Existing routines keep their saved attribute.
 - **Scoring is fixed code** in `src/shared/revamp/engine.ts`, shared by the
   API (authoritative) and the UI (previews). The AI only reads free text into
   structured parts (`src/server/services/revampAI.ts` and the `revamp-coach` /

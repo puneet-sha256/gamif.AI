@@ -28,7 +28,7 @@ A JSON object:
 4. A part that matches nothing becomes `new_activity` when it is a real effort (exercise, study,
    practice, social effort) with a natural unit. Fill `new_activity` with a short name, one emoji, the
    attribute (`Strength` for body, `Intelligence` for mind and skills, `Charisma` for people and
-   confidence), a unit, its `unit_kind`, a short question asking for the amount when it is missing,
+   confidence; never `Discipline`, which comes only from routines and quit goals), a unit, its `unit_kind`, a short question asking for the amount when it is missing,
    and 3 or 4 typical `options` in that unit.
 5. Quit goals: a slip ("had a burger", "smoked one") is `quit_type: "slip"` with the `trigger` if the user
    named a reason. Resisting ("wanted chips but didn't") is `urge_resisted`. "Stayed off it all day" is

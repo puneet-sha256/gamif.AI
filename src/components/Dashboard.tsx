@@ -47,7 +47,7 @@ import { userService } from '../client/services/userService'
 import { shopService } from '../client/services/shopService'
 import { apiClient } from '../client/services/apiClient'
 import { calculateLevelProgress } from '../utils/levelCalculation'
-import { calculateStreakMultiplier, formatMultiplier, calculateStreaksFromHistory, calculateDisplayStreaks } from '../utils/streakCalculation'
+import { calculateStreakMultiplier, formatMultiplier, calculateStreaksFromHistory, calculateDisplayStreaks, DISCIPLINE_STREAK_MIN_XP } from '../utils/streakCalculation'
 
 interface DashboardProps {
   onLogout: () => void
@@ -461,6 +461,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         strengthXP: number,
         intelligenceXP: number,
         charismaXP: number,
+        disciplineXP: number,
         totalXP: number,
         totalShards: number
       }>()
@@ -474,6 +475,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             strengthXP: 0,
             intelligenceXP: 0,
             charismaXP: 0,
+            disciplineXP: 0,
             totalXP: 0,
             totalShards: 0
           })
@@ -490,6 +492,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           dateGroup.intelligenceXP += activity.xpEarned
         } else if (activity.category === 'Charisma') {
           dateGroup.charismaXP += activity.xpEarned
+        } else if (activity.category === 'Discipline') {
+          dateGroup.disciplineXP += activity.xpEarned
         }
       })
       
@@ -507,7 +511,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         const baseShardsBreakdown = {
           strength: 0,
           intelligence: 0,
-          charisma: 0
+          charisma: 0,
+          discipline: 0
         }
         
         dateRewards.activities.forEach(activity => {
@@ -517,6 +522,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             baseShardsBreakdown.intelligence = Number((baseShardsBreakdown.intelligence + activity.shardsEarned).toFixed(2))
           } else if (activity.category === 'Charisma') {
             baseShardsBreakdown.charisma = Number((baseShardsBreakdown.charisma + activity.shardsEarned).toFixed(2))
+          } else if (activity.category === 'Discipline') {
+            baseShardsBreakdown.discipline = Number((baseShardsBreakdown.discipline + activity.shardsEarned).toFixed(2))
           }
         })
 
@@ -533,6 +540,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             strengthXP: dateRewards.strengthXP,
             intelligenceXP: dateRewards.intelligenceXP,
             charismaXP: dateRewards.charismaXP,
+            disciplineXP: dateRewards.disciplineXP,
             activityDate: date,
             baseShardsBreakdown
           })
@@ -651,6 +659,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                   Strength: { xp: sum('Strength'), shards: sum('Strength', 'shardsEarned') },
                   Intelligence: { xp: sum('Intelligence'), shards: sum('Intelligence', 'shardsEarned') },
                   Charisma: { xp: sum('Charisma'), shards: sum('Charisma', 'shardsEarned') },
+                  Discipline: { xp: sum('Discipline'), shards: sum('Discipline', 'shardsEarned') },
                 },
                 lastUpdated: new Date().toISOString(),
               },
@@ -699,7 +708,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       const baseShardsBreakdown = {
         strength: activity.category === 'Strength' ? activity.shardsEarned : 0,
         intelligence: activity.category === 'Intelligence' ? activity.shardsEarned : 0,
-        charisma: activity.category === 'Charisma' ? activity.shardsEarned : 0
+        charisma: activity.category === 'Charisma' ? activity.shardsEarned : 0,
+        discipline: activity.category === 'Discipline' ? activity.shardsEarned : 0
       }
 
       // Step 1: Use the userService API to claim individual reward
@@ -710,6 +720,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         strengthXP,
         intelligenceXP,
         charismaXP,
+        disciplineXP: activity.category === 'Discipline' ? activity.xpEarned : 0,
         // Fallback to today's date if activityDate is missing (for backward compatibility)
         activityDate: activity.activityDate || new Date().toISOString().split('T')[0],
         baseShardsBreakdown
@@ -736,7 +747,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         const newCategoryBreakdown = {
           Strength: { xp: 0, shards: 0 },
           Intelligence: { xp: 0, shards: 0 },
-          Charisma: { xp: 0, shards: 0 }
+          Charisma: { xp: 0, shards: 0 },
+          Discipline: { xp: 0, shards: 0 }
         }
 
         updatedActivities.forEach(act => {
@@ -816,19 +828,22 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     const strength = user?.stats?.strength || 0
     const intelligence = user?.stats?.intelligence || 0
     const charisma = user?.stats?.charisma || 0
+    const discipline = user?.stats?.discipline || 0
     
     // If attributes don't sum to total experience, show as percentage distribution
-    const attributeSum = strength + intelligence + charisma
+    const attributeSum = strength + intelligence + charisma + discipline
     
     if (attributeSum === 0 || totalExp === 0) {
       return { 
         strength: 0, 
         intelligence: 0, 
         charisma: 0, 
+        discipline: 0,
         total: 0,
         strengthPercent: 0,
         intelligencePercent: 0,
-        charismaPercent: 0
+        charismaPercent: 0,
+        disciplinePercent: 0
       }
     }
     
@@ -836,10 +851,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       strength: strength,
       intelligence: intelligence,
       charisma: charisma,
+      discipline: discipline,
       total: totalExp,
       strengthPercent: (strength / totalExp * 100),
       intelligencePercent: (intelligence / totalExp * 100),
-      charismaPercent: (charisma / totalExp * 100)
+      charismaPercent: (charisma / totalExp * 100),
+      disciplinePercent: (discipline / totalExp * 100)
     }
   }
 
@@ -864,6 +881,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   }
 
   const userLevel = calculateLevelProgress(user.stats?.experience || 0).actualLevel
+  // Discipline is earned only through Today, so it shows with the revamp (or once a user has some)
+  const showDiscipline = REVAMP_ENABLED || (user.stats?.discipline ?? 0) > 0
   // The Today revamp reveals Journey and Guild only once their level is reached
   const journeyUnlocked = !REVAMP_ENABLED || userLevel >= JOURNEY_LEVEL
   const guildUnlocked = !REVAMP_ENABLED || userLevel >= GUILD_LEVEL
@@ -984,12 +1003,29 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         </div>
                       </div>
                     </div>
+
+                    {showDiscipline && (
+                      <div className="streak-card discipline-streak">
+                        <div className="streak-header">
+                          <span className="streak-icon">🎯</span>
+                          <span className="streak-category">Discipline</span>
+                        </div>
+                        <div className="streak-info">
+                          <div className="streak-count">
+                            {displayStreaks.disciplineStreak} day{displayStreaks.disciplineStreak !== 1 ? 's' : ''}
+                          </div>
+                          <div className="streak-multiplier">
+                            {formatMultiplier(calculateStreakMultiplier(multiplierStreaks.disciplineStreak))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )
               })()}
             </div>
             <p className="streak-description">
-              Streak shows consecutive days with any activity. Multipliers require 10+ XP daily and use soft decay. 
+              Streak shows consecutive days with any activity. Multipliers require 10+ XP daily{showDiscipline ? ` (${DISCIPLINE_STREAK_MIN_XP}+ for Discipline)` : ''} and use soft decay. 
               {user?.activityHistory?.streakCache && 
                 ` Multipliers cached: ${new Date(user.activityHistory.streakCache.asOfDate).toLocaleDateString()}`
               }
@@ -1002,7 +1038,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <h3>Experience Distribution</h3>
             {(() => {
               const distribution = calculateAttributeDistribution()
-              const { strength, intelligence, charisma, total } = distribution
+              const { strength, intelligence, charisma, discipline, total } = distribution
               
               if (total === 0) {
                 return (
@@ -1039,6 +1075,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               const strengthDash = (strengthAngle / 360) * circumference
               const intelligenceDash = (intelligenceAngle / 360) * circumference
               const charismaDash = (charismaAngle / 360) * circumference
+              const disciplineDash = (discipline / total) * circumference
 
               return (
                 <div className="experience-content">
@@ -1095,6 +1132,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         transform={`rotate(-90 ${radius} ${radius})`}
                         className="charisma-segment"
                       />
+
+                      {discipline > 0 && (
+                        <circle
+                          cx={radius}
+                          cy={radius}
+                          r={normalizedRadius}
+                          stroke="#d97706"
+                          strokeWidth={strokeWidth}
+                          fill="transparent"
+                          strokeDasharray={`${disciplineDash} ${circumference}`}
+                          strokeDashoffset={-(strengthDash + intelligenceDash + charismaDash)}
+                          transform={`rotate(-90 ${radius} ${radius})`}
+                          className="discipline-segment"
+                        />
+                      )}
                     </svg>
                     
                     <div className="ring-center-text">
@@ -1119,6 +1171,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                       <span className="legend-label">✨ Charisma</span>
                       <span className="legend-stats">{charisma} XP ({distribution.charismaPercent.toFixed(1)}%)</span>
                     </div>
+                    {showDiscipline && (
+                      <div className="legend-row">
+                        <div className="legend-color discipline-color"></div>
+                        <span className="legend-label">🎯 Discipline</span>
+                        <span className="legend-stats">{discipline} XP ({distribution.disciplinePercent.toFixed(1)}%)</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )
@@ -1131,6 +1190,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           <ActivityHeatmap
             activityHistory={user?.activityHistory}
             onCellClick={handleHeatmapCellClick}
+            showDiscipline={showDiscipline}
           />
         </div>
       </div>

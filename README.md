@@ -70,7 +70,7 @@ instead of inventing a price.
 
 ### 🎯 **RPG Character System**
 - **Dynamic Level Calculation** - Experience-based leveling with scaling formula
-- **Attribute System** - Strength, Intelligence, and Charisma attributes
+- **Attribute System** - Strength, Intelligence, and Charisma attributes, plus Discipline (kept commitments) in the opt-in Today revamp
 - **Experience Distribution** - Visual breakdown of skill development
 - **Progress Tracking** - Real-time level progression with experience bars
 

@@ -4,6 +4,7 @@
   --rv-str: #e5534b;
   --rv-int: #4f7cff;
   --rv-cha: #b45ee6;
+  --rv-dis: #d48806;
   --rv-stretch: #f59e0b;
   --rv-ok: #12a150;
   --rv-danger: #d93f3f;
@@ -128,6 +129,8 @@
 .rv-badge--str { color: var(--rv-str); background: color-mix(in srgb, var(--rv-str) 13%, transparent); }
 .rv-badge--int { color: var(--rv-int); background: color-mix(in srgb, var(--rv-int) 13%, transparent); }
 .rv-badge--cha { color: var(--rv-cha); background: color-mix(in srgb, var(--rv-cha) 13%, transparent); }
+.rv-badge--dis { color: var(--rv-dis); background: color-mix(in srgb, var(--rv-dis) 13%, transparent); }
+.rv-attribute-hint { margin-top: -4px; }
 
 /* ─── Forms ─────────────────────────────────────────────── */
 

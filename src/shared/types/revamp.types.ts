@@ -2,7 +2,8 @@
 // Rewards are calculated by fixed code in src/shared/revamp/engine.ts; the AI only reads
 // free text into structured parts.
 
-export type Attribute = 'Strength' | 'Intelligence' | 'Charisma'
+// Discipline: kept commitments (routines and quit goals), fixed XP per item per day
+export type Attribute = 'Strength' | 'Intelligence' | 'Charisma' | 'Discipline'
 export type CheckType = 'anytime' | 'by_time' | 'next_morning'
 export type CheckAnswer = 'yes' | 'close' | 'no' | 'excused'
 export type UnitKind = 'time' | 'count' | 'distance'

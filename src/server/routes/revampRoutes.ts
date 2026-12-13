@@ -60,8 +60,11 @@ function emoji(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() && [...value.trim()].length <= 4 ? value.trim() : fallback
 }
 
-function attribute(value: unknown): Attribute {
-  if (!E.ATTRIBUTES.includes(value as Attribute)) fail(400, 'attribute must be Strength, Intelligence or Charisma')
+function attribute(value: unknown, allowDiscipline = true): Attribute {
+  if (!E.ATTRIBUTES.includes(value as Attribute)) fail(400, `attribute must be one of: ${E.ATTRIBUTES.join(', ')}`)
+  if (value === 'Discipline' && !allowDiscipline) {
+    fail(400, 'Discipline is earned by keeping routines and quit goals; pick Strength, Intelligence or Charisma for this goal')
+  }
   return value as Attribute
 }
 
@@ -127,10 +130,11 @@ function loadRevamp(user: User, today: string): RevampData {
 
 function buildUnclaimed(activities: UnclaimedReward[], nowIso: string): UnclaimedRewards | null {
   if (activities.length === 0) return null
-  const categoryBreakdown = {
+  const categoryBreakdown: Record<UnclaimedReward['category'], { xp: number; shards: number }> = {
     Strength: { xp: 0, shards: 0 },
     Intelligence: { xp: 0, shards: 0 },
     Charisma: { xp: 0, shards: 0 },
+    Discipline: { xp: 0, shards: 0 },
   }
   for (const activity of activities) {
     const bucket = categoryBreakdown[activity.category]
@@ -376,7 +380,8 @@ export const saveGoal = revampAction(({ revamp, body }) => {
   const base = {
     title: text(input.title, 'title', 100),
     emoji: emoji(input.emoji, kind === 'grow' ? '🌱' : kind === 'quit' ? '🚫' : '🦁'),
-    attribute: attribute(input.attribute),
+    // Discipline is fixed-per-day, so only quit goals can use it; growth and courage scale with effort
+    attribute: attribute(input.attribute, kind === 'quit'),
   }
   const nowIso = new Date().toISOString()
 
@@ -525,7 +530,7 @@ export const logNewActivity = confirmationAware(({ revamp, clock, body }) => {
     title: optionalText(body.title, 'title', 100) ?? activity,
     activity,
     emoji: emoji(body.emoji, '🌱'),
-    attribute: attribute(body.attribute),
+    attribute: attribute(body.attribute, false),
     unit: text(body.unit, 'unit', 20),
     unitKind: oneOf<UnitKind>(body.unitKind, UNIT_KINDS, 'unitKind'),
     usual: amount,

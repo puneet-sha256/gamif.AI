@@ -307,6 +307,8 @@ export async function analyzeDailyActivity(req: Request, res: Response) {
           xp: (existingRewards?.categoryBreakdown?.Charisma?.xp || 0) + computation.categoryBreakdown.Charisma.xp,
           shards: round2((existingRewards?.categoryBreakdown?.Charisma?.shards || 0) + computation.categoryBreakdown.Charisma.shards),
         },
+        // Discipline only comes from Today; keep any pending Discipline rewards in the totals
+        ...(existingRewards?.categoryBreakdown?.Discipline ? { Discipline: existingRewards.categoryBreakdown.Discipline } : {}),
       }
 
       const unclaimedRewards: UnclaimedRewards = {

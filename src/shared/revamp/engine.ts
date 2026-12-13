@@ -39,7 +39,9 @@ export const SCALE_MAX = 1.3
 export const MAX_URGES_PER_DAY = 3
 /** A growth log at this multiple of usual or more counts as an intense day */
 export const INTENSE_RATIO = 1.2
-export const ATTRIBUTES: Attribute[] = ['Strength', 'Intelligence', 'Charisma']
+export const ATTRIBUTES: Attribute[] = ['Strength', 'Intelligence', 'Charisma', 'Discipline']
+/** Attributes for goals that reward more effort (growth, courage); Discipline is for routines and quit goals */
+export const EFFORT_ATTRIBUTES: Attribute[] = ['Strength', 'Intelligence', 'Charisma']
 
 const HUMAN_LIMITS: Record<UnitKind, number> = { time: 720, count: 5000, distance: 300 }
 
@@ -259,9 +261,9 @@ export const ROUTINE_TEMPLATES: Array<{ group: string; items: RoutineTemplate[] 
   {
     group: '😴 Sleep & wake',
     items: [
-      { title: 'In bed by {time}', emoji: '😴', attribute: 'Strength', checkType: 'next_morning', time: '23:00', question: 'Were you in bed by {time}?' },
-      { title: 'Wake up by {time}', emoji: '⏰', attribute: 'Strength', checkType: 'by_time', time: '06:30' },
-      { title: 'No phone in bed', emoji: '📵', attribute: 'Strength', checkType: 'next_morning', question: 'Did you keep your phone out of bed?' },
+      { title: 'In bed by {time}', emoji: '😴', attribute: 'Discipline', checkType: 'next_morning', time: '23:00', question: 'Were you in bed by {time}?' },
+      { title: 'Wake up by {time}', emoji: '⏰', attribute: 'Discipline', checkType: 'by_time', time: '06:30' },
+      { title: 'No phone in bed', emoji: '📵', attribute: 'Discipline', checkType: 'next_morning', question: 'Did you keep your phone out of bed?' },
       { title: '7+ hours of sleep', emoji: '🛌', attribute: 'Strength', checkType: 'next_morning', question: 'Did you get 7+ hours of sleep?' },
     ],
   },
@@ -277,10 +279,10 @@ export const ROUTINE_TEMPLATES: Array<{ group: string; items: RoutineTemplate[] 
   {
     group: '🧠 Mind',
     items: [
-      { title: 'Meditate 10 min', emoji: '🧘', attribute: 'Intelligence', checkType: 'anytime' },
+      { title: 'Meditate 10 min', emoji: '🧘', attribute: 'Discipline', checkType: 'anytime' },
       { title: 'Read 10 pages', emoji: '📖', attribute: 'Intelligence', checkType: 'anytime' },
       { title: 'Journal before {time}', emoji: '📓', attribute: 'Intelligence', checkType: 'by_time', time: '22:30' },
-      { title: 'Plan tomorrow by {time}', emoji: '🗓️', attribute: 'Intelligence', checkType: 'by_time', time: '22:00' },
+      { title: 'Plan tomorrow by {time}', emoji: '🗓️', attribute: 'Discipline', checkType: 'by_time', time: '22:00' },
     ],
   },
   {
@@ -294,8 +296,8 @@ export const ROUTINE_TEMPLATES: Array<{ group: string; items: RoutineTemplate[] 
   {
     group: '📱 Screen time',
     items: [
-      { title: 'Screen time under 2 h', emoji: '📱', attribute: 'Intelligence', checkType: 'next_morning', question: 'Was your screen time under 2 hours yesterday?' },
-      { title: 'No phone for the first hour', emoji: '🌄', attribute: 'Intelligence', checkType: 'anytime' },
+      { title: 'Screen time under 2 h', emoji: '📱', attribute: 'Discipline', checkType: 'next_morning', question: 'Was your screen time under 2 hours yesterday?' },
+      { title: 'No phone for the first hour', emoji: '🌄', attribute: 'Discipline', checkType: 'anytime' },
     ],
   },
 ]
@@ -788,9 +790,13 @@ function guessUnit(text: string): UnitGuess | undefined {
 function attributeFor(text: string): Attribute {
   const lower = text.toLowerCase()
   if (/(speak|talk|friend|social|people|confiden|network|date|family|call)/.test(lower)) return 'Charisma'
-  if (/(read|study|learn|code|book|screen|phone|scroll|plan|journal|meditat|focus|exam)/.test(lower)) return 'Intelligence'
+  if (/(wake|in bed|bedtime|alarm|phone|screen|scroll|meditat|plan tomorrow|plan the day|on time)/.test(lower)) return 'Discipline'
+  if (/(read|study|learn|code|book|plan|journal|focus|exam)/.test(lower)) return 'Intelligence'
   return 'Strength'
 }
+
+/** Growth and courage goals scale with effort, so they can't count toward Discipline */
+const effortAttribute = (attribute: Attribute): Attribute => (attribute === 'Discipline' ? 'Intelligence' : attribute)
 
 function parseClockTime(lower: string, night: boolean): string | undefined {
   const match = lower.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/)
@@ -811,7 +817,7 @@ export function heuristicGoalSuggestion(text: string): GoalSuggestion {
   if (/\b(stop|quit|less|cut down|no more|avoid|give up|stay off|biting|smok|vap|scroll|junk|sugar|alcohol)/.test(lower)) {
     const title = capitalize(clean.replace(/^(i want to |i'd like to |to )?(stop|quit|give up|avoid|cut down on|no more|stay off)\s*/i, '') || clean)
     return {
-      kind: 'quit', title, emoji: '🚫', attribute,
+      kind: 'quit', title, emoji: '🚫', attribute: 'Discipline',
       reason: 'Sounds like something to stay off, so clean days and resisted urges earn XP.',
       quit: { triggerOptions: ['😫 Stress', '🥱 Boredom', '🎉 Social plans', '🌙 Late night'] },
     }
@@ -848,7 +854,7 @@ export function heuristicGoalSuggestion(text: string): GoalSuggestion {
       },
     }
   }
-  const guess = guessUnit(lower) ?? { activity: capitalize(clean), unit: 'min', unitKind: 'time' as UnitKind, attribute, emoji: '🌱', options: [15, 30, 45, 60] }
+  const guess = guessUnit(lower) ?? { activity: capitalize(clean), unit: 'min', unitKind: 'time' as UnitKind, attribute: effortAttribute(attribute), emoji: '🌱', options: [15, 30, 45, 60] }
   return {
     kind: 'grow', title: capitalize(clean), emoji: guess.emoji, attribute: guess.attribute,
     reason: 'Something to grow, so rewards follow your effort compared with your usual.',

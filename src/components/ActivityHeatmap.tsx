@@ -5,14 +5,17 @@ import type { ActivityHistory } from '../shared/types/user.types'
 interface ActivityHeatmapProps {
   activityHistory?: ActivityHistory
   onCellClick?: (date: string) => void
+  /** Adds the Discipline filter (Today revamp) */
+  showDiscipline?: boolean
 }
 
-type CategoryFilter = 'all' | 'Strength' | 'Intelligence' | 'Charisma'
+type CategoryFilter = 'all' | 'Strength' | 'Intelligence' | 'Charisma' | 'Discipline'
 
 const CATEGORY_COLORS = {
   Strength: '#ef4444',
   Intelligence: '#3b82f6',
   Charisma: '#8b5cf6',
+  Discipline: '#d97706',
   all: '#10b981'
 }
 
@@ -20,7 +23,7 @@ const DAYS_PER_WEEK = 7
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WEEKS_TO_SHOW = 53 // Exactly 53 weeks
 
-const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityHistory, onCellClick }) => {
+const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityHistory, onCellClick, showDiscipline = false }) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all')
 
   // Generate grid data for exactly 53 weeks
@@ -43,13 +46,14 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityHistory, onCe
     const endDate = new Date(today)
     
     // Create a map of existing activity data
-    const activityMap = new Map<string, { strength: number; intelligence: number; charisma: number; total: number }>()
+    const activityMap = new Map<string, { strength: number; intelligence: number; charisma: number; discipline: number; total: number }>()
     if (activityHistory?.dailyActivities) {
       activityHistory.dailyActivities.forEach(activity => {
         activityMap.set(activity.date, {
           strength: activity.strength,
           intelligence: activity.intelligence,
           charisma: activity.charisma,
+          discipline: activity.discipline ?? 0,
           total: activity.total
         })
       })
@@ -103,6 +107,9 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityHistory, onCe
                 break
               case 'Charisma':
                 value = activity.charisma
+                break
+              case 'Discipline':
+                value = activity.discipline
                 break
               case 'all':
               default:
@@ -234,6 +241,15 @@ const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ activityHistory, onCe
         >
           Charisma
         </button>
+        {showDiscipline && (
+          <button
+            className={`filter-btn ${selectedCategory === 'Discipline' ? 'active' : ''}`}
+            onClick={() => setSelectedCategory('Discipline')}
+            style={{ '--filter-color': CATEGORY_COLORS.Discipline } as React.CSSProperties}
+          >
+            Discipline
+          </button>
+        )}
       </div>
 
       {stats.activeDays === 0 && (

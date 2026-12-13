@@ -455,7 +455,7 @@ function TodayView({ user, sessionId, onRewardsChanged, onReady, unlockedTabs }:
                   {isBusy(routine.id) ? <Spinner /> : { open: '', overdue: '!', done: '✓', locked: '🔒', off: '–' }[status.state]}
                 </button>
                 <div className="rv-grow">
-                  <div className="today-row__title">{routine.emoji} {E.fillTime(routine.title, routine.time)}</div>
+                  <div className="today-row__title">{routine.emoji} {E.fillTime(routine.title, routine.time)} <AttributeBadge attribute={routine.attribute} /></div>
                   <div className="today-row__sub">{status.sub}{status.optional && status.state !== 'done' ? ' · optional today' : ''}</div>
                 </div>
                 {status.state === 'overdue' && (

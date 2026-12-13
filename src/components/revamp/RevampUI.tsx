@@ -126,23 +126,43 @@ const ATTRIBUTE_META: Record<Attribute, { emoji: string; cls: string }> = {
   Strength: { emoji: '💪', cls: 'str' },
   Intelligence: { emoji: '🧠', cls: 'int' },
   Charisma: { emoji: '✨', cls: 'cha' },
+  Discipline: { emoji: '🎯', cls: 'dis' },
 }
 
 export function AttributeBadge({ attribute, children }: { attribute: Attribute; children?: ReactNode }) {
   return <span className={`rv-badge rv-badge--${ATTRIBUTE_META[attribute].cls}`}>{children ?? attribute}</span>
 }
 
-export function AttributePicker({ value, onChange }: { value: Attribute; onChange: (value: Attribute) => void }) {
+interface AttributePickerProps {
+  value: Attribute
+  onChange: (value: Attribute) => void
+  /** Discipline is for fixed-per-day items (routines and quit goals) */
+  allowDiscipline?: boolean
+}
+
+export function AttributePicker({ value, onChange, allowDiscipline = true }: AttributePickerProps) {
+  const attributes: Attribute[] = allowDiscipline
+    ? ['Strength', 'Intelligence', 'Charisma', 'Discipline']
+    : ['Strength', 'Intelligence', 'Charisma']
   return (
-    <ChoiceChips<Attribute>
-      label="Which attribute grows?"
-      value={value}
-      onChange={onChange}
-      options={(['Strength', 'Intelligence', 'Charisma'] as Attribute[]).map(a => ({
-        value: a,
-        label: `${ATTRIBUTE_META[a].emoji} ${a}`,
-      }))}
-    />
+    <>
+      <ChoiceChips<Attribute>
+        label="Which attribute grows?"
+        value={value}
+        onChange={onChange}
+        options={attributes.map(a => ({
+          value: a,
+          label: `${ATTRIBUTE_META[a].emoji} ${a}`,
+        }))}
+      />
+      {allowDiscipline && (
+        <p className="rv-hint rv-attribute-hint">
+          {value === 'Discipline'
+            ? '🎯 Discipline grows by keeping your word to yourself. It pays the same each day you keep it, so consistency is what counts.'
+            : '🎯 Pick Discipline for promises to yourself, like waking up on time, meditating or staying off your phone.'}
+        </p>
+      )}
+    </>
   )
 }
 

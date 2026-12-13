@@ -145,7 +145,11 @@ export default function GoalSheet({
 
   const switchKind = (kind: GoalSuggestionKind) => {
     if (!draft || draft.kind === kind) return
-    setDraft({ ...draftForKind(draft.title, kind), title: draft.title, emoji: draft.emoji, attribute: draft.attribute })
+    // Discipline only fits fixed-per-day kinds; quit goals default to it
+    const attribute = kind === 'quit' ? 'Discipline'
+      : (kind === 'grow' || kind === 'courage') && draft.attribute === 'Discipline' ? 'Intelligence'
+        : draft.attribute
+    setDraft({ ...draftForKind(draft.title, kind), title: draft.title, emoji: draft.emoji, attribute })
   }
 
   const set = (patch: Partial<Draft>) => setDraft(prev => (prev ? { ...prev, ...patch } : prev))
@@ -439,7 +443,11 @@ export default function GoalSheet({
                 </div>
               )}
 
-              <AttributePicker value={draft.attribute} onChange={attribute => set({ attribute })} />
+              <AttributePicker
+                value={draft.attribute}
+                onChange={attribute => set({ attribute })}
+                allowDiscipline={draft.kind === 'quit'}
+              />
             </>
           )}
         </div>
