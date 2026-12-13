@@ -27,6 +27,7 @@ import { tourStepsFor } from './onboardingTourSteps'
 import TodayHub from './revamp/TodayHub'
 import QuickFeedback from './revamp/QuickFeedback'
 import { resetTeachingBubbles } from './revamp/bubbleContext'
+import { REVAMP_ENABLED } from '../client/revampFlag'
 import { communityService, type CommunityState } from '../client/services/communityService'
 import {
   mapGeneratedTasksToTaskItems,
@@ -49,9 +50,6 @@ interface DashboardProps {
 }
 
 type TabType = 'today' | 'profile' | 'tasks' | 'inventory' | 'shop' | 'journey' | 'guild'
-
-// The Today revamp is opt-in while it is being tested (VITE_ENABLE_REVAMP=true)
-const REVAMP_ENABLED = import.meta.env.VITE_ENABLE_REVAMP === 'true'
 
 const TAB_NAMES: Record<TabType, string> = {
   today: 'Today',
@@ -169,10 +167,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
   // Generate tasks once the user has goals and a calibrated catalog but no tasks yet.
   // Attempted once per user per visit: the server rejects generation before calibration, and
-  // retrying on every user refresh would loop.
+  // retrying on every user refresh would loop. The Today revamp replaces AI tasks, so it skips this.
   const taskGenerationAttempted = useRef<string | null>(null)
   useEffect(() => {
     const generateInitialTasks = async () => {
+      if (REVAMP_ENABLED) return
       if (!user?.id || !user.goalsData || !user.profileData || !user.catalog) return
       if (hasGeneratedTasks(user.generatedTasks) || taskGenerationAttempted.current === user.id) return
       taskGenerationAttempted.current = user.id
@@ -1611,7 +1610,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       </div>
       
       <div className="dashboard-navigation">
-        <div className={`nav-tabs ${REVAMP_ENABLED ? 'nav-tabs--seven' : ''}`} data-tour="tab-nav">
+        <div className="nav-tabs" data-tour="tab-nav">
           {REVAMP_ENABLED && (
             <button
               className={`nav-tab ${activeTab === 'today' ? 'active' : ''}`}
@@ -1628,13 +1627,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <span className="tab-icon"><SystemIcon name="profile" /></span>
             Profile
           </button>
-          <button 
-            className={`nav-tab ${activeTab === 'tasks' ? 'active' : ''}`}
-            onClick={() => setActiveTab('tasks')}
-          >
-            <span className="tab-icon"><SystemIcon name="tasks" /></span>
-            Tasks
-          </button>
+          {/* Today replaces AI tasks in the revamp */}
+          {!REVAMP_ENABLED && (
+            <button 
+              className={`nav-tab ${activeTab === 'tasks' ? 'active' : ''}`}
+              onClick={() => setActiveTab('tasks')}
+            >
+              <span className="tab-icon"><SystemIcon name="tasks" /></span>
+              Tasks
+            </button>
+          )}
           <button 
             className={`nav-tab ${activeTab === 'inventory' ? 'active' : ''}`}
             onClick={() => setActiveTab('inventory')}

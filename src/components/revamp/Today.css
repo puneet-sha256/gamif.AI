@@ -717,7 +717,6 @@ body.rv-fb-pointing, body.rv-fb-pointing * { cursor: crosshair !important; }
 }
 
 @media (max-width: 768px) {
-  .nav-tabs.nav-tabs--seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .today-coach { bottom: 84px; }
   .today-toast { bottom: 150px; }
   .rv-fb-button {

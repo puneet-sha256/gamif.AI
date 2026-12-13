@@ -185,21 +185,38 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
   },
 ]
 
-/** The tour for the Today revamp build: one extra step and seven tabs */
+/** The tour for the Today revamp build: Today replaces the Tasks tab */
 export function tourStepsFor(revampEnabled: boolean): TourStep[] {
   if (!revampEnabled) return ONBOARDING_TOUR_STEPS
-  return ONBOARDING_TOUR_STEPS.flatMap(step => {
+  return ONBOARDING_TOUR_STEPS.filter(step => step.tab !== 'tasks').flatMap(step => {
+    if (step.key === 'unclaimed-rewards') {
+      return [{
+        ...step,
+        body: <>Everything you log on Today lands here as XP and shards. Click to view and claim them.</>,
+      }]
+    }
+    if (step.key === 'level-card') {
+      return [{
+        ...step,
+        body: (
+          <>
+            Total XP determines your level. Earn it with your routines and goals on Today.
+            Levels 1–10 cost 100 XP each, then the cost grows in 50-XP steps every 10 levels.
+          </>
+        ),
+      }]
+    }
     if (step.key !== 'tab-nav') return [step]
     return [
       {
         ...step,
-        title: 'Seven tabs',
+        title: 'Six tabs',
         body: (
           <>
             <strong>Today</strong> for your day, <strong>Profile</strong> for stats,{' '}
-            <strong>Tasks</strong> for daily challenges, <strong>Inventory</strong> for
-            what you own, <strong>Shop</strong> for what you want, <strong>Journey</strong>{' '}
-            for campaigns and insights, and <strong>Guild</strong> for allies and parties.
+            <strong>Inventory</strong> for what you own, <strong>Shop</strong> for what you
+            want, <strong>Journey</strong> for campaigns and insights, and{' '}
+            <strong>Guild</strong> for allies and parties.
           </>
         ),
       },
@@ -210,7 +227,8 @@ export function tourStepsFor(revampEnabled: boolean): TourStep[] {
         body: (
           <>
             Your routines, growth goals and the coach in one place, built from your own
-            goals. When the tour ends, short tips will point out each part as you use it.
+            goals. Tell the coach what you did and it turns into XP. When the tour ends,
+            short tips will point out each part as you use it.
           </>
         ),
       },

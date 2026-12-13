@@ -155,6 +155,11 @@ The revamp turns the mockup into a working **Today** tab. It is behind
 the gitignored `.env.development.local` (already present on the Dev Box) and
 restart Vite.
 
+- **No AI tasks:** with the revamp on, the Tasks tab (and its \"Log Daily
+  Activities\" flow) is hidden and AI task generation is skipped, both after goals
+  setup and on the dashboard (`src/client/revampFlag.ts`). Today replaces them.
+  The `/api/ai/generate-tasks` route and prompt stay for the flag-off app; the
+  `fast` deployment is still used for calibration questions.
 - **Scoring is fixed code** in `src/shared/revamp/engine.ts`, shared by the
   API (authoritative) and the UI (previews). The AI only reads free text into
   structured parts (`src/server/services/revampAI.ts` and the `revamp-coach` /
