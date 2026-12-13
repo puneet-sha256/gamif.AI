@@ -275,7 +275,8 @@ class FileUserDatabase {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(updates),
+        // The server only lets a session update its own account
+        body: JSON.stringify({ ...updates, sessionId: this.sessionId }),
       })
 
       const result = await response.json()
