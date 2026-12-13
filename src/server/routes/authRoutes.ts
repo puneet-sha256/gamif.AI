@@ -31,7 +31,6 @@ import {
 import type { User, LogoutRequest } from '../../shared/types'
 import { generateOtp, storeOtp, verifyOtp } from '../utils/otpStore'
 import { storeResetOtp, verifyResetOtp } from '../utils/resetOtpStore'
-import { sendOtpEmail, sendPasswordResetEmail } from '../services/emailService'
 import { logger } from '../../utils/logger'
 
 // Register new user
@@ -158,6 +157,7 @@ export async function sendOtp(req: Request, res: Response) {
     storeOtp(email, otp, username, hashedPassword)
 
     // Send OTP email
+    const { sendOtpEmail } = await import('../services/emailService')
     const emailResult = await sendOtpEmail(email, otp)
 
     if (!emailResult.success) {
@@ -250,6 +250,7 @@ export async function sendPasswordResetOtp(req: Request, res: Response) {
     storeResetOtp(email, otp)
 
     // Send password reset email
+    const { sendPasswordResetEmail } = await import('../services/emailService')
     const emailResult = await sendPasswordResetEmail(email, otp)
 
     if (!emailResult.success) {

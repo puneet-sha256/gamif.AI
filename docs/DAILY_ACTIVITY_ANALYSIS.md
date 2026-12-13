@@ -29,7 +29,7 @@ Created a comprehensive prompt that:
 
 ### 3. AI Configuration (`src/server/config/aiConfigs.ts`)
 Added new prompt type:
-- **ACTIVITY_ANALYSIS**: Uses gpt-4o-mini model with temperature 0.7 and max tokens 2048
+- **ACTIVITY_ANALYSIS** (deprecated, replaced by ACTIVITY_EXTRACTION): Uses the `brain` deployment (`gamif-brain`, gpt-6-sol) with low reasoning effort and a 2048-token output budget
 
 ### 4. Reward Calculation (`src/server/utils/rewardCalculation.ts`)
 Calculates XP and shards from AI activity matches:

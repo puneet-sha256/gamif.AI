@@ -216,7 +216,7 @@ await userService.claimRewards({
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/sharmapuneet_microsoft/gamif.AI.git
+   git clone https://github.com/puneet-sha256/gamif.AI.git
    cd gamif.AI
    ```
 
@@ -304,7 +304,7 @@ await userService.claimRewards({
 
 4. **Start the application**
    ```bash
-   npm run start
+   npm run dev:full
    ```
 
    This command runs both the backend server and frontend client concurrently:

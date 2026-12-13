@@ -1,10 +1,6 @@
 import type { IUserRepository, ISessionRepository } from './interfaces'
 import { FileUserRepository } from './fileUserRepository'
 import { FileSessionRepository } from './fileSessionRepository'
-import { CosmosUserRepository } from './cosmosUserRepository'
-import { CosmosSessionRepository } from './cosmosSessionRepository'
-import { MigratingUserRepository, MigratingSessionRepository } from './migrationRepository'
-import { initializeCosmos } from './cosmosClient'
 import { logger } from '../../utils/logger'
 
 export type StorageMode = 'file' | 'cosmos' | 'migration'
@@ -35,6 +31,15 @@ export async function initializeDatabase(): Promise<void> {
     }
 
     case 'cosmos': {
+      const [
+        { CosmosUserRepository },
+        { CosmosSessionRepository },
+        { initializeCosmos }
+      ] = await Promise.all([
+        import('./cosmosUserRepository'),
+        import('./cosmosSessionRepository'),
+        import('./cosmosClient')
+      ])
       await initializeCosmos()
       userRepository = new CosmosUserRepository()
       sessionRepository = new CosmosSessionRepository()
@@ -43,6 +48,17 @@ export async function initializeDatabase(): Promise<void> {
     }
 
     case 'migration': {
+      const [
+        { CosmosUserRepository },
+        { CosmosSessionRepository },
+        { MigratingUserRepository, MigratingSessionRepository },
+        { initializeCosmos }
+      ] = await Promise.all([
+        import('./cosmosUserRepository'),
+        import('./cosmosSessionRepository'),
+        import('./migrationRepository'),
+        import('./cosmosClient')
+      ])
       // Initialize both backends
       const fileUsers = new FileUserRepository()
       const fileSessions = new FileSessionRepository()
